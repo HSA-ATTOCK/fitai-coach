@@ -13,9 +13,10 @@ import {
   LogOut,
   LogIn,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
+import { useChat } from "@/lib/chat/chat-store";
 import { createClient } from "@/lib/supabase/client";
 
 const links = [
@@ -69,6 +70,10 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const { accountEpoch } = useChat();
+  // The live workout gets the whole screen. Only classes change, so pages
+  // are not remounted.
+  const focused = usePathname() === "/workout";
 
   const [user, setUser] = useState<User | null>(null);
   const [displayName, setDisplayName] = useState("Loading...");
@@ -181,7 +186,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-[#080a09] text-[#f4f7f3]">
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col border-r border-white/5 bg-[#0d0f0e] px-4 py-6 md:flex">
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col border-r border-white/5 bg-[#0d0f0e] px-4 py-6 ${focused ? "" : "md:flex"}`}
+      >
         <Link href="/" className="mb-5 flex items-center gap-3 px-2">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-300 text-zinc-950">
             <Activity size={23} />
@@ -240,9 +247,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <div className="min-h-screen md:pl-[250px]">
+      <div className={`min-h-screen ${focused ? "" : "md:pl-[250px]"}`}>
         {/* Header */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/5 bg-[#080a09]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+        <header
+          className={`sticky top-0 z-30 h-16 ${focused ? "hidden" : "flex"} items-center justify-between border-b border-white/5 bg-[#080a09]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8`}
+        >
           <Link href="/" className="flex items-center gap-2 md:hidden">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-lime-300 text-zinc-950">
               <Activity size={19} />
@@ -265,12 +274,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Page Content */}
         <main className="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 md:pb-8">
-          {children}
+          {/* Remount pages when the account is left: the router can keep
+              visited pages and their state alive between navigations. */}
+          <Fragment key={accountEpoch}>{children}</Fragment>
         </main>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0d0f0e]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden">
+      <div
+        className={`fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0d0f0e]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden ${focused ? "hidden" : ""}`}
+      >
         <NavLinks mobile />
       </div>
     </div>

@@ -1,0 +1,314 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { Dumbbell, Pencil, Play, Plus, Trash2 } from "lucide-react";
+
+import { ExerciseFigure } from "@/components/workout/exercise-figure";
+import { onDataUpdated } from "@/lib/data-events";
+import { useUserId } from "@/lib/hooks/use-user-id";
+import { createClient } from "@/lib/supabase/client";
+import { deletePlan, listPlans, type WorkoutPlan } from "@/lib/workout/api";
+import {
+  CATEGORIES,
+  EXERCISES,
+  TEMPLATES,
+  exerciseById,
+  exerciseByName,
+} from "@/lib/workout/exercises";
+import {
+  planEntry,
+  startWorkout,
+  useDraft,
+  workoutTotals,
+  type PlanExercise,
+} from "@/lib/workout/store";
+
+function PlanCard({
+  name,
+  detail,
+  exercises,
+  onStart,
+  children,
+}: {
+  name: string;
+  detail: string;
+  exercises: PlanExercise[];
+  onStart: () => void;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col rounded-2xl border border-white/[0.07] bg-[#0c0f0d] p-4">
+      <div className="flex -space-x-2">
+        {exercises.slice(0, 4).map((entry, index) => {
+          const info = exerciseByName(entry.exercise_name);
+
+          return (
+            <span
+              key={index}
+              className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#171b18]"
+            >
+              {info ? (
+                <ExerciseFigure
+                  figure={info.figure}
+                  label={info.name}
+                  className="w-full"
+                />
+              ) : (
+                <Dumbbell size={18} className="text-zinc-500" />
+              )}
+            </span>
+          );
+        })}
+      </div>
+
+      <h3 className="mt-3 truncate text-sm font-bold text-white">{name}</h3>
+      <p className="mt-1 text-xs text-zinc-500">{detail}</p>
+
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={onStart}
+          disabled={exercises.length === 0}
+          aria-label={`Start ${name}`}
+          className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-lime-300 px-3 text-xs font-bold text-zinc-950 transition hover:bg-lime-200 disabled:opacity-40"
+        >
+          <Play size={14} /> Start
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function WorkoutHub() {
+  const router = useRouter();
+  const [supabase] = useState(() => createClient());
+  const userId = useUserId();
+  const draft = useDraft(userId);
+
+  const [plans, setPlans] = useState<WorkoutPlan[]>([]);
+  const [plansError, setPlansError] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+
+  const loadPlans = useCallback(async () => {
+    if (!userId) return;
+
+    try {
+      setPlans(await listPlans(supabase, userId));
+      setPlansError("");
+    } catch (error) {
+      setPlansError(
+        error instanceof Error ? error.message : "Unable to load your plans.",
+      );
+    }
+  }, [supabase, userId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(loadPlans, 0);
+    const unsubscribe = onDataUpdated(loadPlans);
+
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [loadPlans]);
+
+  function start(name: string, exercises: PlanExercise[], fromPlan: boolean) {
+    if (userId && startWorkout(userId, name, exercises, fromPlan)) {
+      router.push("/workout");
+    }
+  }
+
+  async function removePlan(id: string) {
+    if (!userId) return;
+
+    try {
+      await deletePlan(supabase, userId, id);
+      setPlans((current) => current.filter((plan) => plan.id !== id));
+    } catch (error) {
+      setPlansError(
+        error instanceof Error ? error.message : "Unable to delete this plan.",
+      );
+    } finally {
+      setConfirmId(null);
+    }
+  }
+
+  const totals = draft && workoutTotals(draft.exercises);
+  const smallButton =
+    "flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-white/10 px-2 text-xs text-zinc-400 transition hover:text-white";
+
+  return (
+    <div className="space-y-8">
+      {draft && totals ? (
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-lime-300/40 bg-lime-300/[0.07] p-5 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-lime-300">
+              Workout in progress
+            </p>
+            <h2 className="mt-1 text-lg font-bold text-white">{draft.name}</h2>
+            <p className="mt-1 text-xs text-zinc-400">
+              {totals.completed} of {totals.sets} sets done
+            </p>
+          </div>
+          <Link
+            href="/workout"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-lime-300 px-6 text-sm font-bold text-zinc-950 hover:bg-lime-200"
+          >
+            <Play size={16} /> Resume workout
+          </Link>
+        </section>
+      ) : (
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-lime-300/20 bg-[#111512] p-5 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-lg font-bold text-white">Ready to train?</h2>
+            <p className="mt-1 text-xs text-zinc-400">
+              Pick a muscle group, use a plan, or start empty and add exercises
+              as you go.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/exercise/build"
+              className="flex min-h-12 items-center gap-2 rounded-xl border border-white/10 px-5 text-sm font-semibold text-zinc-200 hover:bg-white/5"
+            >
+              <Plus size={16} /> Create plan
+            </Link>
+            <button
+              type="button"
+              onClick={() => start("Strength Workout", [], false)}
+              disabled={!userId}
+              className="min-h-12 rounded-xl bg-lime-300 px-6 text-sm font-bold text-zinc-950 hover:bg-lime-200 disabled:opacity-50"
+            >
+              Start Workout
+            </button>
+          </div>
+        </section>
+      )}
+
+      <section>
+        <h2 className="mb-4 text-base font-bold text-white">
+          Choose a muscle group
+        </h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {CATEGORIES.map((category) => {
+            const items = EXERCISES.filter(
+              (exercise) => exercise.category === category.id,
+            );
+
+            return (
+              <Link
+                key={category.id}
+                href={`/exercise/build?category=${category.id}`}
+                className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111512] transition hover:border-lime-300/40"
+              >
+                <div className="bg-[#151a16] px-6 pt-2">
+                  <ExerciseFigure
+                    figure={items[0].figure}
+                    label=""
+                    className="mx-auto w-full max-w-[170px]"
+                  />
+                </div>
+                <div className="p-4">
+                  <h3 className="text-sm font-bold text-white group-hover:text-lime-300">
+                    {category.name}
+                  </h3>
+                  <p className="mt-1 text-[11px] leading-4 text-zinc-500">
+                    {category.description}
+                  </p>
+                  <p className="mt-2 text-[11px] font-semibold text-lime-300">
+                    {items.length} exercises
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-base font-bold text-white">My plans</h2>
+
+        {plansError && (
+          <p
+            role="alert"
+            className="mb-3 rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-xs text-amber-200"
+          >
+            {plansError}
+          </p>
+        )}
+
+        {plans.length === 0 ? (
+          !plansError && (
+            <p className="rounded-2xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-500">
+              No saved plans yet. Create one and reuse it any day.
+            </p>
+          )
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {plans.map((plan) => (
+              <PlanCard
+                key={plan.id}
+                name={plan.name}
+                detail={`${plan.exercises.length} exercises · ${plan.exercises.reduce((sum, entry) => sum + entry.sets, 0)} sets`}
+                exercises={plan.exercises}
+                onStart={() => start(plan.name, plan.exercises, true)}
+              >
+                <Link
+                  href={`/exercise/build?plan=${plan.id}`}
+                  aria-label={`Edit ${plan.name}`}
+                  className={smallButton}
+                >
+                  <Pencil size={14} />
+                </Link>
+                <button
+                  type="button"
+                  aria-label={
+                    confirmId === plan.id
+                      ? `Confirm delete ${plan.name}`
+                      : `Delete ${plan.name}`
+                  }
+                  onClick={() =>
+                    confirmId === plan.id
+                      ? removePlan(plan.id)
+                      : setConfirmId(plan.id)
+                  }
+                  onBlur={() => setConfirmId(null)}
+                  className={`${smallButton} hover:text-red-300`}
+                >
+                  {confirmId === plan.id ? "Delete?" : <Trash2 size={14} />}
+                </button>
+              </PlanCard>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-base font-bold text-white">
+          Ready-made workouts
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {TEMPLATES.map((template) => {
+            const exercises = template.exercises.flatMap((id) => {
+              const info = exerciseById(id);
+              return info ? [planEntry(info.name)] : [];
+            });
+
+            return (
+              <PlanCard
+                key={template.name}
+                name={template.name}
+                detail={`${template.focus} · ${exercises.length} exercises`}
+                exercises={exercises}
+                onStart={() => start(template.name, exercises, true)}
+              />
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

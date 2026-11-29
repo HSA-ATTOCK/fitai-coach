@@ -30,6 +30,8 @@ import {
 } from "recharts";
 
 // import { AppShell } from "@/components/layout/app-shell";
+import { onDataUpdated } from "@/lib/data-events";
+import { useToday } from "@/lib/hooks/use-today";
 import { createClient } from "@/lib/supabase/client";
 
 type Range = 1 | 7 | 30 | 90;
@@ -265,12 +267,12 @@ useEffect(() => {
   };
 
   window.addEventListener("focus", handleRefresh);
-  window.addEventListener("fitai:data-updated", handleRefresh);
+  const unsubscribe = onDataUpdated(handleRefresh);
 
   return () => {
     active = false;
     window.removeEventListener("focus", handleRefresh);
-    window.removeEventListener("fitai:data-updated", handleRefresh);
+    unsubscribe();
   };
 }, []);
 
@@ -280,17 +282,7 @@ useEffect(() => {
 
   // Read the current date after the component mounts in the browser.
   
-  const [today, setToday] = useState<Date | null>(null);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const date = new Date();
-      date.setHours(0, 0, 0, 0);
-      setToday(date);
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-  }, []);
+  const today = useToday();
 
 
   const startDate = useMemo(() => {

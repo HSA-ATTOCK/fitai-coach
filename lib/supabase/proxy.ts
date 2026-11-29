@@ -42,6 +42,7 @@ const claims = error ? null : data?.claims ?? null;
     "/food-history",
     "/profile",
     "/exercise",
+    "/workout",
   ];
 
   const isProtectedRoute = protectedRoutes.some(

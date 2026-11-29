@@ -1,6 +1,8 @@
 "use client";
 
 import type { NutritionIngredient } from "@/types/fitness";
+import { notifyDataUpdated } from "@/lib/data-events";
+import { sumIngredients } from "@/lib/nutrition";
 import { createClient } from "@/lib/supabase/client";
 import {
   useRef,
@@ -304,25 +306,12 @@ function updateFoodIngredient(
     },
   );
 
-  const totals = ingredients.reduce(
-    (total, ingredient) => ({
-      calories: total.calories + ingredient.calories,
-      protein: total.protein + ingredient.protein,
-      carbs: total.carbs + ingredient.carbs,
-      fat: total.fat + ingredient.fat,
-    }),
-    { calories: 0, protein: 0, carbs: 0, fat: 0 },
-  );
-
   setPending({
     ...pending,
     entry: {
       ...pending.entry,
       ingredients,
-      calories: Math.round(totals.calories),
-      protein: Math.round(totals.protein * 10) / 10,
-      carbs: Math.round(totals.carbs * 10) / 10,
-      fat: Math.round(totals.fat * 10) / 10,
+      ...sumIngredients(ingredients),
     },
   });
 }
@@ -540,6 +529,7 @@ else if (pending.kind === "workout") {
 }
 
     setPending(null);
+    notifyDataUpdated();
   } catch (err) {
     setError(
       err instanceof Error

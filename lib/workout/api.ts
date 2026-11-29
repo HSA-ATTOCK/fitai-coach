@@ -1,0 +1,230 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+
+import {
+  workoutMinutes,
+  type PlanExercise,
+  type WorkoutDraft,
+} from "@/lib/workout/store";
+
+const planExercisesSchema = z.array(
+  z.object({
+    exercise_name: z.string().min(1),
+    sets: z.number().int().min(1).max(20),
+    reps: z.number().int().min(1),
+    weight_kg: z.number().min(0),
+    rest_seconds: z.number().int().min(0),
+  }),
+);
+
+export interface WorkoutPlan {
+  id: string;
+  name: string;
+  exercises: PlanExercise[];
+}
+
+// Supabase errors are not always Error instances, so keep their message.
+function fail(error: { message: string; code?: string }): never {
+  if (error.code === "42P01" || error.code === "PGRST205") {
+    throw new Error(
+      "Saved plans are not set up yet. Run the workout_plans migration in Supabase.",
+    );
+  }
+
+  throw new Error(error.message);
+}
+
+function toPlan(row: { id: string; name: string; exercises: unknown }) {
+  const parsed = planExercisesSchema.safeParse(row.exercises);
+  return {
+    id: row.id,
+    name: row.name,
+    exercises: parsed.success ? parsed.data : [],
+  };
+}
+
+export async function listPlans(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<WorkoutPlan[]> {
+  const { data, error } = await supabase
+    .from("workout_plans")
+    .select("id, name, exercises")
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false });
+
+  if (error) fail(error);
+  return (data ?? []).map(toPlan);
+}
+
+export async function savePlan(
+  supabase: SupabaseClient,
+  userId: string,
+  plan: { id?: string; name: string; exercises: PlanExercise[] },
+) {
+  const values = {
+    name: plan.name.trim(),
+    exercises: plan.exercises,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = plan.id
+    ? await supabase
+        .from("workout_plans")
+        .update(values)
+        .eq("id", plan.id)
+        .eq("user_id", userId)
+    : await supabase
+        .from("workout_plans")
+        .insert({ ...values, user_id: userId });
+
+  if (error) fail(error);
+}
+
+export async function deletePlan(
+  supabase: SupabaseClient,
+  userId: string,
+  planId: string,
+) {
+  const { error } = await supabase
+    .from("workout_plans")
+    .delete()
+    .eq("id", planId)
+    .eq("user_id", userId);
+
+  if (error) fail(error);
+}
+
+export interface LastSet {
+  reps: number;
+  weight_kg: number;
+}
+
+/** Completed sets from the most recent time each exercise was tracked. */
+export async function fetchLastSets(
+  supabase: SupabaseClient,
+  userId: string,
+  names: string[],
+): Promise<Record<string, LastSet[]>> {
+  if (names.length === 0) return {};
+
+  const { data: rows, error } = await supabase
+    .from("workout_exercises")
+    .select("id, exercise_name, created_at")
+    .eq("user_id", userId)
+    .in("exercise_name", names)
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  if (error) fail(error);
+
+  const latest = new Map<string, string>();
+  for (const row of rows ?? []) {
+    if (!latest.has(row.exercise_name)) latest.set(row.exercise_name, row.id);
+  }
+  if (latest.size === 0) return {};
+
+  const { data: sets, error: setsError } = await supabase
+    .from("workout_sets")
+    .select("exercise_id, set_number, reps, weight_kg, completed")
+    .eq("user_id", userId)
+    .in("exercise_id", [...latest.values()])
+    .order("set_number", { ascending: true });
+
+  if (setsError) fail(setsError);
+
+  const result: Record<string, LastSet[]> = {};
+  for (const [name, id] of latest) {
+    const done = (sets ?? [])
+      .filter((set) => set.exercise_id === id && set.completed)
+      .map((set) => ({
+        reps: Number(set.reps),
+        weight_kg: Number(set.weight_kg),
+      }));
+    if (done.length > 0) result[name] = done;
+  }
+
+  return result;
+}
+
+/** Saves the exercises that have at least one completed set. */
+export async function saveWorkout(
+  supabase: SupabaseClient,
+  userId: string,
+  draft: WorkoutDraft,
+) {
+  const performed = draft.exercises.filter((exercise) =>
+    exercise.sets.some((set) => set.completed),
+  );
+  if (performed.length === 0) {
+    throw new Error("Complete at least one set before finishing.");
+  }
+
+  const minutes = workoutMinutes(draft, Date.now());
+
+  const { data: activity, error: activityError } = await supabase
+    .from("activities")
+    .insert({
+      user_id: userId,
+      entry_source: "workout_tracker",
+      activity_type: draft.name.trim().toLowerCase() || "workout",
+      duration_minutes: minutes,
+      calories_burned: 0,
+      notes: "Gym workout recorded in Exercise tracker",
+      logged_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+
+  if (activityError) fail(activityError);
+
+  try {
+    for (const exercise of performed) {
+      const done = exercise.sets.filter((set) => set.completed);
+      const average = (field: "reps" | "weight_kg") =>
+        done.reduce((sum, set) => sum + set[field], 0) / done.length;
+
+      const { data: saved, error: exerciseError } = await supabase
+        .from("workout_exercises")
+        .insert({
+          activity_id: activity.id,
+          user_id: userId,
+          exercise_name: exercise.exercise_name,
+          sets: done.length,
+          reps: Math.round(average("reps")),
+          weight_kg: Math.round(average("weight_kg") * 100) / 100,
+          notes: null,
+        })
+        .select("id")
+        .single();
+
+      if (exerciseError) fail(exerciseError);
+
+      const { error: setsError } = await supabase.from("workout_sets").insert(
+        exercise.sets.map((set, index) => ({
+          activity_id: activity.id,
+          exercise_id: saved.id,
+          user_id: userId,
+          set_number: index + 1,
+          reps: set.reps,
+          weight_kg: set.weight_kg,
+          completed: set.completed,
+        })),
+      );
+
+      if (setsError) fail(setsError);
+    }
+  } catch (error) {
+    // Remove the session if its exercises or sets could not be saved.
+    const { error: rollbackError } = await supabase
+      .from("activities")
+      .delete()
+      .eq("id", activity.id)
+      .eq("user_id", userId);
+
+    if (rollbackError) console.error("Workout rollback failed:", rollbackError);
+    throw error;
+  }
+
+  return minutes;
+}

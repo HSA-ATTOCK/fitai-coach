@@ -13,6 +13,7 @@ import {
   Salad,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { onDataUpdated } from "@/lib/data-events";
 import { createClient } from "@/lib/supabase/client";
 import { Card, SectionTitle } from "@/components/ui/primitives";
 
@@ -225,12 +226,12 @@ export function DailySummary() {
 
     // Refresh when the page becomes active or new data is saved.
     window.addEventListener("focus", loadToday);
-    window.addEventListener("fitai:data-updated", loadToday);
+    const unsubscribe = onDataUpdated(loadToday);
 
     return () => {
       active = false;
       window.removeEventListener("focus", loadToday);
-      window.removeEventListener("fitai:data-updated", loadToday);
+      unsubscribe();
     };
   }, [supabase]);
 

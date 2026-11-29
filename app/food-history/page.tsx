@@ -12,6 +12,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 
+import { useToday } from "@/lib/hooks/use-today";
+import { sumIngredients } from "@/lib/nutrition";
 import { createClient } from "@/lib/supabase/client";
 import type {
   FoodEntry,
@@ -56,11 +58,7 @@ export default function FoodHistoryPage() {
 
 const [dateRange, setDateRange] = useState<DateRange>(30);
 
-const [today] = useState(() => {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
-});
+const today = useToday();
 
   const [confirmId, setConfirmId] = useState<string | null>(null);
 const [editingEntry, setEditingEntry] = useState<FoodEntry | null>(null);
@@ -174,6 +172,18 @@ const filtered = useMemo(
     { calories: 0, protein: 0, carbs: 0, fat: 0 },
   );
 
+  // Change the ingredients of the meal being edited and recalculate its totals.
+  function setEditingIngredients(ingredients: NutritionIngredient[]) {
+    if (!editingEntry) return;
+
+    setEditingEntry({
+      ...editingEntry,
+      ingredients,
+      // With no ingredients left, keep the totals and let the user type them.
+      ...(ingredients.length > 0 ? sumIngredients(ingredients) : {}),
+    });
+  }
+
   // Update an existing meal
   async function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -221,6 +231,7 @@ const filtered = useMemo(
   protein_g: editingEntry.protein,
   carbs_g: editingEntry.carbs,
   fat_g: editingEntry.fat,
+  ingredients: editingEntry.ingredients ?? [],
 })
       .eq("id", editingEntry.id)
       .eq("user_id", user.id);
@@ -285,6 +296,8 @@ const filtered = useMemo(
     setConfirmId(null);
     setIsDeleting(false);
   }
+
+  const editingIngredients = editingEntry?.ingredients ?? [];
 
   return (
     <div className="space-y-5">
@@ -699,6 +712,7 @@ individual ingredient information.
                       min="0"
                       step="any"
                       required
+                      readOnly={editingIngredients.length > 0}
                       value={editingEntry[field]}
                       onChange={(event) =>
                         setEditingEntry({
@@ -709,11 +723,93 @@ individual ingredient information.
                               : Number(event.target.value),
                         })
                       }
-                      className="min-h-11 w-full rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-sm text-white outline-none focus:border-lime-300/50"
+                      className="min-h-11 w-full rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-sm text-white outline-none focus:border-lime-300/50 read-only:text-zinc-500 read-only:focus:border-white/10"
                     />
                   </div>
                 ))}
               </div>
+
+              {editingIngredients.length > 0 && (
+                <fieldset className="space-y-3">
+                  <legend className="text-xs font-medium text-zinc-400">
+                    Ingredients
+                  </legend>
+                  <p className="text-xs text-zinc-500">
+                    Meal totals are calculated from these ingredients.
+                  </p>
+
+                  <div className="max-h-64 space-y-3 overflow-y-auto">
+                    {editingIngredients.map((ingredient, index) => (
+                      <div
+                        key={index}
+                        className="rounded-xl border border-white/[0.06] bg-[#0c0f0d] p-3"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="min-w-0 truncate text-sm font-semibold">
+                            {ingredient.name}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingIngredients(
+                                editingIngredients.filter(
+                                  (_, i) => i !== index,
+                                ),
+                              )
+                            }
+                            aria-label={`Remove ${ingredient.name}`}
+                            className="shrink-0 text-zinc-500 hover:text-red-300"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+
+                        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {(
+                            [
+                              ["calories", "Calories"],
+                              ["protein", "Protein (g)"],
+                              ["carbs", "Carbs (g)"],
+                              ["fat", "Fat (g)"],
+                            ] as const
+                          ).map(([field, label]) => (
+                            <label
+                              key={field}
+                              className="text-[10px] text-zinc-500"
+                            >
+                              {label}
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                required
+                                aria-label={`${ingredient.name} ${label}`}
+                                value={ingredient[field]}
+                                onChange={(event) =>
+                                  setEditingIngredients(
+                                    editingIngredients.map((item, i) =>
+                                      i === index
+                                        ? {
+                                            ...item,
+                                            [field]: Math.max(
+                                              0,
+                                              Number(event.target.value) || 0,
+                                            ),
+                                          }
+                                        : item,
+                                    ),
+                                  )
+                                }
+                                className="mt-1 min-h-9 w-full rounded-lg border border-white/10 bg-[#151916] px-2 text-sm text-white outline-none focus:border-lime-300/50"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <button
