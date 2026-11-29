@@ -29,8 +29,10 @@ import {
   ReferenceLine,
 } from "recharts";
 
+import { RecentLogs } from "@/components/progress/recent-logs";
 import { onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
+import { useUnits } from "@/lib/hooks/use-units";
 import { createClient } from "@/lib/supabase/client";
 
 type Range = 1 | 7 | 30 | 90;
@@ -127,6 +129,7 @@ function MetricCard({
 }
 
 export default function ProgressPage() {
+  const { label: weightUnit, fromKg, format } = useUnits();
   const [profile, setProfile] = useState({
   weightKg: 0,
 });
@@ -628,12 +631,12 @@ const weightChange =
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             label="Current weight"
-            value={latestWeight > 0 ? latestWeight.toFixed(1) : "—"}
-            unit="kg"
+            value={latestWeight > 0 ? fromKg(latestWeight).toFixed(1) : "—"}
+            unit={weightUnit}
             detail={
               weightChange === null
-                ? `${filteredWeights.length} weight records in this period`
-                : `${weightChange > 0 ? "+" : ""}${weightChange.toFixed(1)} kg across recorded entries`
+                ? `${filteredWeights.length} weight ${filteredWeights.length === 1 ? "record" : "records"} in this period`
+                : `${weightChange > 0 ? "+" : ""}${format(weightChange)} across recorded entries`
             }
             icon={Scale}
           />
@@ -698,7 +701,10 @@ const weightChange =
               <div className="h-[280px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
-                    data={weightChart}
+                    data={weightChart.map((point) => ({
+                      ...point,
+                      weight: fromKg(point.weight),
+                    }))}
                     margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
                   >
                     <CartesianGrid
@@ -722,17 +728,18 @@ const weightChange =
                     <Tooltip
   {...chartTooltip}
   formatter={(value) => [
-    `${Number(value).toFixed(1)} kg`,
+    `${Number(value).toFixed(1)} ${weightUnit}`,
     "Weight",
   ]}
 />
                     {goals.targetWeightKg > 0 && (
   <ReferenceLine
-    y={goals.targetWeightKg}
+    ifOverflow="extendDomain"
+    y={fromKg(goals.targetWeightKg)}
     stroke="#64748b"
     strokeDasharray="5 5"
     label={{
-      value: `Goal ${goals.targetWeightKg} kg`,
+      value: `Goal ${format(goals.targetWeightKg)}`,
       fill: "#94a3b8",
       fontSize: 10,
       position: "insideTopRight",
@@ -780,7 +787,7 @@ const weightChange =
                   Latest recorded
                 </p>
                 <p className="mt-1 text-lg font-bold text-white">
-                  {latestWeight > 0 ? `${latestWeight.toFixed(1)} kg` : "Not recorded"}
+                  {latestWeight > 0 ? format(latestWeight) : "Not recorded"}
                 </p>
               </div>
               <div>
@@ -789,7 +796,7 @@ const weightChange =
                 </p>
                 <p className="mt-1 text-lg font-bold text-lime-300">
                   {goals.targetWeightKg > 0
-  ? `${goals.targetWeightKg.toFixed(1)} kg`
+  ? format(goals.targetWeightKg)
   : "Not set"}
                 </p>
               </div>
@@ -807,7 +814,7 @@ const weightChange =
                   ) : null}
                   {weightChange === null
                     ? "Not enough data"
-                    : `${weightChange > 0 ? "+" : ""}${weightChange.toFixed(1)} kg`}
+                    : `${weightChange > 0 ? "+" : ""}${format(weightChange)}`}
                 </p>
               </div>
             </div>
@@ -835,7 +842,7 @@ const weightChange =
                         <div className="mb-1.5 flex justify-between gap-2 text-xs">
                           <span className="text-zinc-300">{item.label}</span>
                           <span className="text-zinc-400">
-                            {item.grams} g · {percentage}%
+                            {Math.round(item.grams)} g · {percentage}%
                           </span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
@@ -925,6 +932,7 @@ const weightChange =
                       ]}
                     />
                     <ReferenceLine
+    ifOverflow="extendDomain"
                       y={goals.dailyCalories}
                       stroke="#f97316"
                       strokeDasharray="5 5"
@@ -1081,13 +1089,13 @@ const weightChange =
                         <td className="px-4 py-3 text-zinc-300">
                           {row.weight === undefined
                             ? "—"
-                            : `${row.weight.toFixed(1)} kg`}
+                            : format(row.weight)}
                         </td>
                         <td className="px-4 py-3 font-medium text-white">
                           {row.calories.toLocaleString()}
                         </td>
                         <td className="px-4 py-3 text-zinc-300">
-                          {row.protein} g
+                          {Math.round(row.protein)} g
                         </td>
                         <td className="px-4 py-3 text-zinc-300">
   {row.meals}
@@ -1107,6 +1115,8 @@ const weightChange =
             </div>
           )}
         </section>
+
+        <RecentLogs />
 
         <p className="flex items-start gap-2 pb-2 text-xs leading-5 text-zinc-400">
           <Info size={15} className="mt-0.5 shrink-0" />

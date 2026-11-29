@@ -3,6 +3,7 @@
 import type { NutritionIngredient } from "@/types/fitness";
 import { notifyDataUpdated } from "@/lib/data-events";
 import { sumIngredients } from "@/lib/nutrition";
+import { useUnits } from "@/lib/hooks/use-units";
 import { createClient } from "@/lib/supabase/client";
 import {
   useRef,
@@ -153,7 +154,8 @@ function resolveActivityFollowUp(
 }
 
 export function ChatPanel() {
-const { messages, addMessage } = useChat();
+  const { messages, addMessage, clearMessages } = useChat();
+  const { label: unitLabel, format } = useUnits();
 
   const [supabase] = useState(() => createClient());
 const [isAccepting, setIsAccepting] = useState(false);
@@ -182,12 +184,16 @@ function startQuickAction(prompt: (typeof quickPrompts)[number]) {
   setError("");
   setQuickAction(prompt.action);
   setInput("");
-  setInputPlaceholder(prompt.placeholder);
+  setInputPlaceholder(
+    prompt.action === "weight" && unitLabel === "lb"
+      ? "e.g. 160 lb"
+      : prompt.placeholder,
+  );
 
   addMessage({
     id: `assistant-${crypto.randomUUID()}`,
     role: "assistant",
-    content: prompt.question,
+    content: prompt.question.replace(" kg", ` ${unitLabel}`),
     createdAt: new Date().toISOString(),
   });
 
@@ -416,7 +422,7 @@ function updateFoodIngredient(
   addMessage({
     id: `confirm-${crypto.randomUUID()}`,
     role: "assistant",
-    content: `Successfully saved your weight of ${pending.entry.weightKg.toFixed(1)} kg to your account.`,
+    content: `Successfully saved your weight of ${format(pending.entry.weightKg)} to your account.`,
     createdAt: new Date().toISOString(),
   });
 } else if (pending.kind === "activity") {
@@ -578,6 +584,19 @@ else if (pending.kind === "workout") {
           </div>
         </div>
 
+        {messages.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              clearMessages();
+              cancelPending();
+            }}
+            disabled={busy || isAccepting}
+            className="min-h-10 shrink-0 rounded-xl px-3 text-xs text-zinc-400 hover:text-white disabled:opacity-40"
+          >
+            Clear chat
+          </button>
+        )}
       </div>
 
       {/* Quick prompts */}
@@ -865,7 +884,7 @@ else if (pending.kind === "workout") {
             <div>
               <p className="text-zinc-400">Weight</p>
               <p className="font-semibold text-white">
-                {exercise.weightKg} kg
+                {format(exercise.weightKg)}
               </p>
             </div>
           </div>
@@ -886,10 +905,7 @@ else if (pending.kind === "workout") {
                 <>
                   <p className="text-xs text-zinc-400">Body weight</p>
                   <p className="mt-1 text-xl font-semibold text-white">
-                    {pending.entry.weightKg.toFixed(1)}{" "}
-                    <span className="text-sm font-normal text-zinc-400">
-                      kg
-                    </span>
+                    {format(pending.entry.weightKg)}
                   </p>
                 </>
               )}

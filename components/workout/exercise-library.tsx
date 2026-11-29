@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Plus, Search } from "lucide-react";
+import { Check, Info, Plus, Search } from "lucide-react";
 
+import { Dialog } from "@/components/ui/dialog";
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
 import {
   CATEGORIES,
   EXERCISES,
   type CategoryId,
+  type ExerciseInfo,
 } from "@/lib/workout/exercises";
 
 /** Browse exercises by category or search, and pick them. */
@@ -24,6 +26,7 @@ export function ExerciseLibrary({
   onPick: (name: string) => void;
 }) {
   const [search, setSearch] = useState("");
+  const [details, setDetails] = useState<ExerciseInfo | null>(null);
   const query = search.trim().toLowerCase();
   const chosen = new Set(selected.map((name) => name.toLowerCase()));
 
@@ -97,47 +100,109 @@ export function ExerciseLibrary({
           const isChosen = chosen.has(exercise.name.toLowerCase());
 
           return (
-            <button
+            <div
               key={exercise.id}
-              type="button"
-              onClick={() => onPick(exercise.name)}
-              disabled={isChosen}
-              aria-label={`${isChosen ? "Added" : "Add"} ${exercise.name}`}
-              className={`group flex flex-col overflow-hidden rounded-2xl border text-left transition ${
+              className={`group relative flex flex-col overflow-hidden rounded-2xl border transition ${
                 isChosen
                   ? "border-lime-300/60 bg-lime-300/[0.06]"
                   : "border-white/[0.07] bg-[#0c0f0d] hover:border-lime-300/40"
               }`}
             >
-              <div className="relative bg-[#131714] p-2">
-                <ExerciseFigure
-                  figure={exercise.figure}
-                  label={`${exercise.name} illustration`}
-                  className="w-full"
-                />
-                <span
-                  className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full ${
-                    isChosen
-                      ? "bg-lime-300 text-zinc-950"
-                      : "bg-zinc-800 text-zinc-300 group-hover:bg-lime-300 group-hover:text-zinc-950"
-                  }`}
-                >
-                  {isChosen ? <Check size={15} /> : <Plus size={15} />}
+              <button
+                type="button"
+                onClick={() => onPick(exercise.name)}
+                disabled={isChosen}
+                aria-label={`${isChosen ? "Added" : "Add"} ${exercise.name}`}
+                className="flex flex-1 flex-col text-left"
+              >
+                <span className="relative block w-full bg-[#131714] p-2">
+                  <ExerciseFigure
+                    figure={exercise.figure}
+                    label=""
+                    className="w-full"
+                  />
+                  <span
+                    className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full ${
+                      isChosen
+                        ? "bg-lime-300 text-zinc-950"
+                        : "bg-zinc-800 text-zinc-300 group-hover:bg-lime-300 group-hover:text-zinc-950"
+                    }`}
+                  >
+                    {isChosen ? <Check size={15} /> : <Plus size={15} />}
+                  </span>
                 </span>
-              </div>
 
-              <div className="p-3">
-                <p className="text-sm font-semibold leading-5 text-white">
-                  {exercise.name}
-                </p>
-                <p className="mt-1 text-[11px] text-zinc-400">
-                  {exercise.muscle} · {exercise.gear}
-                </p>
-              </div>
-            </button>
+                <span className="block p-3">
+                  <span className="block text-sm font-semibold leading-5 text-white">
+                    {exercise.name}
+                  </span>
+                  <span className="mt-1 block text-[11px] text-zinc-400">
+                    {exercise.muscle} · {exercise.gear}
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDetails(exercise)}
+                aria-label={`How to do ${exercise.name}`}
+                className="absolute left-1 top-1 flex h-10 w-10 items-center justify-center rounded-full text-zinc-400 hover:text-lime-300"
+              >
+                <Info size={17} />
+              </button>
+            </div>
           );
         })}
       </div>
+
+      {details && (
+        <Dialog
+          labelledBy="exercise-details"
+          onClose={() => setDetails(null)}
+          className="max-w-md"
+        >
+          <h2 id="exercise-details" className="text-lg font-bold text-white">
+            {details.name}
+          </h2>
+          <p className="mt-1 text-xs font-semibold text-lime-300">
+            {details.muscle} · {details.gear}
+          </p>
+          <div className="mt-4 rounded-2xl bg-[#0c0f0d] p-4">
+            <ExerciseFigure
+              figure={details.figure}
+              label={`${details.name} from start to finish`}
+              animated
+              className="mx-auto w-full max-w-[260px]"
+            />
+          </div>
+          <p className="mt-4 text-sm leading-6 text-zinc-300">{details.cue}</p>
+          <p className="mt-2 text-xs text-zinc-400">
+            Suggested: {details.sets} {details.sets === 1 ? "set" : "sets"} of{" "}
+            {details.reps} {details.timed ? "seconds" : "reps"}, {details.rest} s
+            rest
+          </p>
+          <div className="mt-5 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setDetails(null)}
+              className="min-h-11 flex-1 rounded-xl border border-white/10 text-sm text-zinc-300 hover:bg-white/5"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              disabled={chosen.has(details.name.toLowerCase())}
+              onClick={() => {
+                onPick(details.name);
+                setDetails(null);
+              }}
+              className="min-h-11 flex-1 rounded-xl bg-lime-300 text-sm font-bold text-zinc-950 hover:bg-lime-200 disabled:opacity-40"
+            >
+              Add to workout
+            </button>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

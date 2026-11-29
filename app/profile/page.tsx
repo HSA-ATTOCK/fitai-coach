@@ -19,6 +19,9 @@ import {
   Flame,
 } from "lucide-react";
 
+import { ExportData } from "@/components/profile/export-data";
+import { TargetCalculator } from "@/components/profile/target-calculator";
+import { setUnits } from "@/lib/hooks/use-units";
 import { createClient } from "@/lib/supabase/client";
 
 import type {
@@ -563,6 +566,7 @@ export default function ProfileGoalsPage() {
       goals: updatedGoals,
     });
 
+    setUnits(user.id, unit);
     setSaved(true);
     setError("");
   };
@@ -929,6 +933,32 @@ export default function ProfileGoalsPage() {
               </div>
             </section>
 
+            <TargetCalculator
+              age={Number(age)}
+              heightCm={toCm(Number(height), unit)}
+              weightKg={toKg(Number(currentWeight), unit)}
+              activity={activityLevel}
+              goal={goalType}
+              onApply={(targets) => {
+                setCalories(String(targets.calories));
+                setProtein(String(targets.protein));
+                setCarbs(String(targets.carbs));
+                setFat(String(targets.fat));
+                setHydration(String(targets.water));
+                setSaved(false);
+              }}
+            />
+
+            {calorieValue > 0 && calorieValue < 1200 && (
+              <p
+                role="alert"
+                className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-xs leading-5 text-amber-200"
+              >
+                Below 1,200 kcal a day is very low for most adults. Please talk
+                to a health professional before following it.
+              </p>
+            )}
+
             <section className="rounded-2xl border border-white/5 bg-[#111512] p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-lime-300/10 text-lime-300">
@@ -1177,6 +1207,8 @@ export default function ProfileGoalsPage() {
                 </p>
               </div>
             </section>
+
+            <ExportData />
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button

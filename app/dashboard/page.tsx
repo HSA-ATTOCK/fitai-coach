@@ -17,6 +17,7 @@ import {
 
 import { createClient } from "@/lib/supabase/client";
 import { ChatPanel } from "@/components/chat/chat-panel";
+import { ConsistencyCard } from "@/components/dashboard/consistency-card";
 import { QuickLog } from "@/components/dashboard/quick-log";
 import { DailySummary } from "@/components/dashboard/daily-summary";
 import { Card } from "@/components/ui/primitives";
@@ -209,6 +210,7 @@ export default function DashboardPage() {
 
         <aside className="min-w-0 space-y-5">
           <DailySummary />
+          <ConsistencyCard />
           <QuickLog />
 
           <Card className="p-5 sm:p-6">

@@ -16,9 +16,12 @@ import {
 import { Dialog } from "@/components/ui/dialog";
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
 import { ExerciseLibrary } from "@/components/workout/exercise-library";
+import { HoldTimer } from "@/components/workout/hold-timer";
 import { NumberField } from "@/components/workout/number-field";
 import { prepareSound, RestTimer } from "@/components/workout/rest-timer";
+import { WeightField } from "@/components/workout/weight-field";
 import { notifyDataUpdated } from "@/lib/data-events";
+import { useUnits } from "@/lib/hooks/use-units";
 import { useUserId } from "@/lib/hooks/use-user-id";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -52,16 +55,24 @@ interface Summary {
 
 const isTimed = (name: string) => exerciseByName(name)?.timed ?? false;
 
-function describeSet(name: string, set: LastSet) {
+function describeSet(
+  name: string,
+  set: LastSet,
+  format: (kg: number) => string,
+) {
   const amount = isTimed(name) ? `${set.reps} sec` : `${set.reps} reps`;
-  return set.weight_kg > 0 ? `${set.weight_kg} kg × ${amount}` : amount;
+  return set.weight_kg > 0 ? `${format(set.weight_kg)} × ${amount}` : amount;
 }
 
 /**
  * Suggests a little more than last time when every set reached its target,
  * otherwise the same weight again.
  */
-function suggestWeight(exercise: DraftExercise, last: LastSet[] | undefined) {
+function suggestWeight(
+  exercise: DraftExercise,
+  last: LastSet[] | undefined,
+  incrementKg: number,
+) {
   if (!last || isTimed(exercise.exercise_name)) return null;
 
   const best = Math.max(...last.map((set) => set.weight_kg));
@@ -72,7 +83,12 @@ function suggestWeight(exercise: DraftExercise, last: LastSet[] | undefined) {
     last.length >= exercise.sets.length &&
     last.every((set) => set.reps >= target && set.weight_kg === best);
 
-  return { weight: reachedTarget ? best + 2.5 : best, up: reachedTarget };
+  return {
+    weight: reachedTarget
+      ? Math.round((best + incrementKg) * 100) / 100
+      : best,
+    up: reachedTarget,
+  };
 }
 
 function Elapsed({ startedAt }: { startedAt: number }) {
@@ -149,6 +165,8 @@ function LiveWorkout({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const cardRef = useRef<HTMLElement>(null);
+
+  const { label: unitLabel, format, fromKg, incrementKg } = useUnits();
 
   useWakeLock();
 
@@ -264,7 +282,7 @@ function LiveWorkout({
   const info = current && exerciseByName(current.exercise_name);
   const timed = info?.timed ?? false;
   const last = current && lastSets[current.exercise_name];
-  const suggestion = current && suggestWeight(current, last);
+  const suggestion = current && suggestWeight(current, last, incrementKg);
   const showSuggestion =
     suggestion &&
     current.sets.some(
@@ -340,7 +358,7 @@ function LiveWorkout({
           </div>
           <p className="mt-2 text-xs text-zinc-400">
             {totals.completed} of {totals.sets} sets ·{" "}
-            {totals.volume.toLocaleString()} kg lifted
+            {Math.round(fromKg(totals.volume)).toLocaleString()} {unitLabel} lifted
           </p>
         </div>
       </header>
@@ -479,7 +497,7 @@ function LiveWorkout({
               <p className="mt-1 text-xs text-zinc-400">
                 Last time:{" "}
                 {last
-                  .map((set) => describeSet(current.exercise_name, set))
+                  .map((set) => describeSet(current.exercise_name, set, format))
                   .join(", ")}
               </p>
             )}
@@ -501,14 +519,14 @@ function LiveWorkout({
               >
                 <Sparkles size={15} className="shrink-0" />
                 {suggestion.up
-                  ? `You hit every rep last time. Try ${suggestion.weight} kg`
-                  : `Use your last weight: ${suggestion.weight} kg`}
+                  ? `You hit every rep last time. Try ${format(suggestion.weight)}`
+                  : `Use your last weight: ${format(suggestion.weight)}`}
               </button>
             )}
 
             <div className="mt-4 grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               <span>Set</span>
-              <span className="text-center">Weight (kg)</span>
+              <span className="text-center">Weight ({unitLabel})</span>
               <span className="text-center">{timed ? "Seconds" : "Reps"}</span>
               <span />
             </div>
@@ -531,12 +549,9 @@ function LiveWorkout({
                     <span className="text-center text-sm font-bold text-zinc-300">
                       {index + 1}
                     </span>
-                    <NumberField
+                    <WeightField
                       label={`Set ${index + 1} weight`}
-                      value={set.weight_kg}
-                      min={0}
-                      max={1000}
-                      step={2.5}
+                      kg={set.weight_kg}
                       onChange={(weight_kg) =>
                         editSet(current.id, set.id, { weight_kg })
                       }
@@ -635,6 +650,14 @@ function LiveWorkout({
               </div>
             </div>
 
+            {currentNext && timed && (
+              <HoldTimer
+                key={`${currentNext.set.id}-${currentNext.set.reps}`}
+                seconds={currentNext.set.reps}
+                onDone={() => complete(current.id, currentNext.set.id)}
+              />
+            )}
+
             {currentNext ? (
               <button
                 type="button"
@@ -679,7 +702,7 @@ function LiveWorkout({
         <RestTimer
           userId={userId}
           rest={draft.rest}
-          next={`${next.exercise.exercise_name}, set ${next.setIndex + 1} of ${next.exercise.sets.length} (${describeSet(next.exercise.exercise_name, next.set)})`}
+          next={`${next.exercise.exercise_name}, set ${next.setIndex + 1} of ${next.exercise.sets.length} (${describeSet(next.exercise.exercise_name, next.set, format)})`}
         />
       )}
 
@@ -727,6 +750,7 @@ function FinishedWorkout({
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const totals = workoutTotals(summary.exercises);
+  const { label: unitLabel, fromKg } = useUnits();
 
   async function save() {
     setSaving(true);
@@ -758,7 +782,10 @@ function FinishedWorkout({
         {[
           ["Minutes", summary.minutes],
           ["Sets", totals.completed],
-          ["Kg lifted", totals.volume.toLocaleString()],
+          [
+            `${unitLabel} lifted`,
+            Math.round(fromKg(totals.volume)).toLocaleString(),
+          ],
         ].map(([label, value]) => (
           <div
             key={label}

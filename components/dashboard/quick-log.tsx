@@ -1,21 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { Droplets, Scale } from "lucide-react";
+import { Droplets, Footprints, Scale } from "lucide-react";
 
 import { NumberField } from "@/components/workout/number-field";
+import { WeightField } from "@/components/workout/weight-field";
 import { Card } from "@/components/ui/primitives";
 import { notifyDataUpdated } from "@/lib/data-events";
+import { useUnits } from "@/lib/hooks/use-units";
 import { useUserId } from "@/lib/hooks/use-user-id";
 import { createClient } from "@/lib/supabase/client";
 
-type Table = "water_logs" | "weight_logs";
+type Table = "water_logs" | "weight_logs" | "activities";
+
+const ACTIVITIES = ["Walking", "Running", "Cycling", "Swimming", "Yoga", "Sports"];
 
 /** One-tap logging that does not need the AI assistant. */
 export function QuickLog() {
   const [supabase] = useState(() => createClient());
   const userId = useUserId();
+  const { label: unitLabel, format } = useUnits();
   const [weight, setWeight] = useState(70);
+  const [activity, setActivity] = useState(ACTIVITIES[0]);
+  const [minutes, setMinutes] = useState(30);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [last, setLast] = useState<{
@@ -99,15 +106,15 @@ export function QuickLog() {
       </div>
 
       <p className="mt-4 flex items-center gap-2 text-xs text-zinc-400">
-        <Scale size={15} className="text-lime-300" /> Weight (kg)
+        <Scale size={15} className="text-lime-300" /> Weight ({unitLabel})
       </p>
       <div className="mt-2 flex gap-2">
-        <NumberField
-          label="Weight in kg"
-          value={weight}
-          min={20}
-          max={350}
-          step={0.1}
+        <WeightField
+          label="Body weight"
+          kg={weight}
+          minKg={20}
+          maxKg={350}
+          fine
           onChange={setWeight}
         />
         <button
@@ -117,12 +124,55 @@ export function QuickLog() {
             add(
               "weight_logs",
               { weight_kg: weight, notes: "Logged from dashboard" },
-              `${weight} kg`,
+              format(weight),
             )
           }
           className={button}
         >
           Save weight
+        </button>
+      </div>
+
+      <p className="mt-4 flex items-center gap-2 text-xs text-zinc-400">
+        <Footprints size={15} className="text-lime-300" /> Activity (minutes)
+      </p>
+      <select
+        aria-label="Activity"
+        value={activity}
+        onChange={(event) => setActivity(event.target.value)}
+        className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-[#151916] px-3 text-sm text-white"
+      >
+        {ACTIVITIES.map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
+      <div className="mt-2 flex gap-2">
+        <NumberField
+          label="Activity minutes"
+          value={minutes}
+          min={1}
+          max={1440}
+          step={5}
+          integer
+          onChange={setMinutes}
+        />
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() =>
+            add(
+              "activities",
+              {
+                activity_type: activity.toLowerCase(),
+                duration_minutes: minutes,
+                notes: "Logged from dashboard",
+              },
+              `${minutes} min ${activity.toLowerCase()}`,
+            )
+          }
+          className={button}
+        >
+          Save activity
         </button>
       </div>
 

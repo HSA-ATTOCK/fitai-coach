@@ -21,9 +21,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { StrengthPanel } from "@/components/workout/strength-panel";
 import { WorkoutHub } from "@/components/workout/workout-hub";
 import { onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
+import { useUnits } from "@/lib/hooks/use-units";
 import { createClient } from "@/lib/supabase/client";
 import { deleteWorkout, inChunks } from "@/lib/workout/api";
 import { exerciseByName } from "@/lib/workout/exercises";
@@ -131,6 +133,7 @@ export default function ExercisePage() {
 const today = useToday();
   const [expandedWorkout, setExpandedWorkout] = useState<string | null>(null);
   const [supabase] = useState(() => createClient());
+  const { format } = useUnits();
 
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
@@ -541,6 +544,8 @@ const chartData = useMemo(() => {
         </div>
       </section>
 
+      <StrengthPanel workouts={workouts} />
+
       {/* Workout history */}
       <section className="rounded-2xl border border-white/5 bg-[#111512] p-4 sm:p-6">
         <div className="mb-5">
@@ -688,7 +693,7 @@ const chartData = useMemo(() => {
                                   </span>
 
                                   <span className="text-xs font-bold text-white">
-                                    {set.weight_kg} kg
+                                    {format(set.weight_kg)}
                                   </span>
 
                                   <span className="text-xs font-bold text-white">
@@ -733,7 +738,7 @@ const chartData = useMemo(() => {
                                   Weight (average)
                                 </p>
                                 <p className="mt-1 text-sm font-bold text-white">
-                                  {exercise.weight_kg} kg
+                                  {format(exercise.weight_kg)}
                                 </p>
                               </div>
                             </div>

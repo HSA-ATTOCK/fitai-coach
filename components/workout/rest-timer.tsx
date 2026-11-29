@@ -17,7 +17,7 @@ export function prepareSound() {
   }
 }
 
-function alertRestOver() {
+export function playAlert() {
   navigator.vibrate?.([200, 100, 200]);
   if (!audio) return;
 
@@ -57,7 +57,7 @@ export function RestTimer({
       // The timestamp keeps the timer right if the tab slept meanwhile.
       if (time >= rest.endsAt && finished.current !== rest.endsAt) {
         finished.current = rest.endsAt;
-        if (time - rest.endsAt < 5000) alertRestOver();
+        if (time - rest.endsAt < 5000) playAlert();
         updateDraft(userId, (draft) => ({ ...draft, rest: null }));
       }
     };

@@ -16,7 +16,9 @@ import {
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
 import { ExerciseLibrary } from "@/components/workout/exercise-library";
 import { NumberField } from "@/components/workout/number-field";
+import { WeightField } from "@/components/workout/weight-field";
 import { notifyDataUpdated } from "@/lib/data-events";
+import { useUnits } from "@/lib/hooks/use-units";
 import { useUserId } from "@/lib/hooks/use-user-id";
 import { createClient } from "@/lib/supabase/client";
 import { listPlans, savePlan } from "@/lib/workout/api";
@@ -55,6 +57,7 @@ function Builder({
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const userId = useUserId();
+  const { label: unitLabel } = useUnits();
 
   const [name, setName] = useState(DEFAULT_NAME);
   const [items, setItems] = useState<Item[]>([]);
@@ -276,7 +279,6 @@ function Builder({
                     [
                       ["sets", "Sets", 1, 20, 1],
                       ["reps", info?.timed ? "Seconds" : "Reps", 1, info?.timed ? 7200 : 1000, info?.timed ? 5 : 1],
-                      ["weight_kg", "Weight (kg)", 0, 1000, 2.5],
                       ["rest_seconds", "Rest (sec)", 0, 600, 15],
                     ] as const
                   ).map(([field, label, min, max, step]) => (
@@ -290,11 +292,21 @@ function Builder({
                         min={min}
                         max={max}
                         step={step}
-                        integer={field !== "weight_kg"}
+                        integer
                         onChange={(value) => change(item.key, { [field]: value })}
                       />
                     </div>
                   ))}
+                  <div>
+                    <p className="mb-1 text-[10px] uppercase tracking-wider text-zinc-400">
+                      Weight ({unitLabel})
+                    </p>
+                    <WeightField
+                      label={`${item.exercise_name} Weight`}
+                      kg={item.weight_kg}
+                      onChange={(weight_kg) => change(item.key, { weight_kg })}
+                    />
+                  </div>
                 </div>
               </div>
             );

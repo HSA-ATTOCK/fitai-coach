@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { estimateCalories } from "@/lib/stats";
 import {
   workoutMinutes,
   type PlanExercise,
@@ -201,6 +202,14 @@ export async function saveWorkout(
 
   const minutes = workoutMinutes(draft, Date.now());
 
+  // Without a saved body weight there is nothing to estimate from.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("weight_kg")
+    .eq("id", userId)
+    .maybeSingle();
+  const bodyWeight = Number(profile?.weight_kg ?? 0);
+
   const { data: activity, error: activityError } = await supabase
     .from("activities")
     .insert({
@@ -208,7 +217,7 @@ export async function saveWorkout(
       entry_source: "workout_tracker",
       activity_type: draft.name.trim().toLowerCase() || "workout",
       duration_minutes: minutes,
-      calories_burned: 0,
+      calories_burned: estimateCalories(bodyWeight, minutes),
       notes: "Gym workout recorded in Exercise tracker",
       logged_at: new Date().toISOString(),
     })

@@ -11,6 +11,7 @@ import {
   X,
   ChevronDown,
   Plus,
+  Repeat2,
 } from "lucide-react";
 
 import { Dialog } from "@/components/ui/dialog";
@@ -44,6 +45,13 @@ const mealCategories: MealCategory[] = [
   "Dinner",
   "Snack",
 ];
+
+// datetime-local inputs use local time without a zone.
+function toLocalInput(value: string) {
+  const date = new Date(value);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
 
 export default function FoodHistoryPage() {
   const [supabase] = useState(() => createClient());
@@ -195,6 +203,11 @@ const filtered = useMemo(
     });
   }
 
+  // Open a copy of a meal, dated now, ready to save.
+  function logAgain(entry: FoodEntry) {
+    setEditingEntry({ ...entry, id: "", date: new Date().toISOString() });
+  }
+
   // Update an existing meal
   async function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -241,6 +254,7 @@ const filtered = useMemo(
       carbs_g: editingEntry.carbs,
       fat_g: editingEntry.fat,
       ingredients: editingEntry.ingredients ?? [],
+      logged_at: editingEntry.date,
     };
 
     const { error: updateError } = editingEntry.id
@@ -252,7 +266,6 @@ const filtered = useMemo(
       : await supabase.from("meals").insert({
           ...values,
           user_id: user.id,
-          logged_at: new Date().toISOString(),
         });
 
     if (updateError) {
@@ -332,7 +345,7 @@ const filtered = useMemo(
               id: "",
               name: "",
               category: "Lunch",
-              date: "",
+              date: new Date().toISOString(),
               calories: 0,
               protein: 0,
               carbs: 0,
@@ -513,6 +526,16 @@ const filtered = useMemo(
                   isExpanded ? "rotate-180" : ""
                 }`}
               />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => logAgain(entry)}
+              aria-label={`Log ${entry.name} again`}
+              className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
+            >
+              <Repeat2 size={14} />
+              Again
             </button>
 
             <button
@@ -704,6 +727,30 @@ individual ingredient information.
                 </select>
               </div>
 
+              <div>
+                <label
+                  htmlFor="meal-date"
+                  className="mb-1.5 block text-xs font-medium text-zinc-400"
+                >
+                  Date and time
+                </label>
+                <input
+                  id="meal-date"
+                  type="datetime-local"
+                  required
+                  value={toLocalInput(editingEntry.date)}
+                  onChange={(event) => {
+                    const date = new Date(event.target.value);
+                    if (Number.isNaN(date.getTime())) return;
+                    setEditingEntry({
+                      ...editingEntry,
+                      date: date.toISOString(),
+                    });
+                  }}
+                  className="min-h-11 w-full rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-sm text-white outline-none focus:border-lime-300/50"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 {(
                   [
@@ -836,7 +883,9 @@ individual ingredient information.
                 </button>
 
                 <PrimaryButton type="submit" disabled={isSaving}>
-                  {isSaving ? "Saving..." : "Save changes"}
+                  {isSaving ? "Saving..." : editingEntry.id
+                      ? "Save changes"
+                      : "Save meal"}
                 </PrimaryButton>
               </div>
             </form>
