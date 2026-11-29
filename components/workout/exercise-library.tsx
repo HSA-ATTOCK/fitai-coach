@@ -45,7 +45,7 @@ export function ExerciseLibrary({
         <Search
           size={16}
           aria-hidden="true"
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
         />
         <input
           type="search"
@@ -130,7 +130,7 @@ export function ExerciseLibrary({
                 <p className="text-sm font-semibold leading-5 text-white">
                   {exercise.name}
                 </p>
-                <p className="mt-1 text-[11px] text-zinc-500">
+                <p className="mt-1 text-[11px] text-zinc-400">
                   {exercise.muscle} · {exercise.gear}
                 </p>
               </div>

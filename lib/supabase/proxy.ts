@@ -31,7 +31,7 @@ export async function updateSession(request: NextRequest) {
   // Refresh the session and retrieve authenticated user claims.
   const { data, error } = await supabase.auth.getClaims();
 
-const claims = error ? null : data?.claims ?? null;
+  const claims = error ? null : (data?.claims ?? null);
 
   const pathname = request.nextUrl.pathname;
 
@@ -56,18 +56,27 @@ const claims = error ? null : data?.claims ?? null;
   const isAuthRoute = authRoutes.includes(pathname);
   const isAuthenticated = Boolean(claims);
 
+  // Keep refreshed session cookies when answering with a redirect.
+  const redirect = (url: URL) => {
+    const response = NextResponse.redirect(url);
+    supabaseResponse.cookies
+      .getAll()
+      .forEach((cookie) => response.cookies.set(cookie));
+    return response;
+  };
+
   // Redirect unauthenticated users to login.
   if (isProtectedRoute && !isAuthenticated) {
     const loginUrl = new URL("/login", request.url);
 
-    return NextResponse.redirect(loginUrl);
+    loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+
+    return redirect(loginUrl);
   }
 
   // Redirect authenticated users away from login/signup.
   if (isAuthRoute && isAuthenticated) {
-    return NextResponse.redirect(
-      new URL("/dashboard", request.url)
-    );
+    return redirect(new URL("/dashboard", request.url));
   }
 
   return supabaseResponse;

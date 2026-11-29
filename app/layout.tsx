@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-// import "./globals.css";
 import "./fitai-stitch-theme.css";
 import { AppShell } from "@/components/layout/app-shell";
 import { ChatProvider } from "@/lib/chat/chat-store";
@@ -17,10 +16,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FitAI Coach | Your Personal Fitness Assistant",
+  title: {
+    default: "FitAI Coach | Your Personal Fitness Assistant",
+    template: "%s | FitAI Coach",
+  },
   description:
     "Track your meals, nutrition, workouts, water intake, and fitness progress with FitAI Coach.",
 };
+
+export const viewport: Viewport = { themeColor: "#080a09" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -28,12 +32,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en" data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      {/* <body className="min-h-full flex flex-col">{children}</body> */}
       <body>
-  <ChatProvider>
-  <AppShell>{children}</AppShell>
-</ChatProvider>
-</body>
+        <ChatProvider>
+          <AppShell>{children}</AppShell>
+        </ChatProvider>
+      </body>
     </html>
   );
 }

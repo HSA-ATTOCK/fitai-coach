@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FitAI Coach
 
-## Getting Started
+A fitness tracker with an AI assistant, guided workouts, food history and
+progress charts. Built with Next.js, Supabase and Google Gemini.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Requires Node.js 22.12 or newer and npm 11.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Install packages: `npm ci`
+2. Copy `.env.example` to `.env.local` and fill in the values.
+3. Run the SQL in `supabase/migrations` in the Supabase SQL editor.
+4. In Supabase, add `<your site>/auth/callback` to the allowed redirect URLs.
+5. Start the app: `npm run dev`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app reads and writes Supabase from the browser, so every table must have
+row-level security that limits users to their own rows.
 
-## Learn More
+| Table | Purpose |
+| --- | --- |
+| `profiles` | Profile and daily targets |
+| `meals` | Food log with ingredients |
+| `water_logs`, `weight_logs` | Water and weight |
+| `activities` | Activities and workout sessions |
+| `workout_exercises`, `workout_sets` | What was done in a workout |
+| `workout_plans` | Saved plans |
 
-To learn more about Next.js, take a look at the following resources:
+Only `workout_plans` has a migration here so far. The other tables already
+exist in the project's database.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Commands
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript |
+| `npm test` | Unit tests |
 
-## Deploy on Vercel
+## Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Workouts in progress are kept in the browser, per account, until saved.
+- Exercise drawings are generated from joint positions in
+  `lib/workout/exercises.ts`.
+- The AI limit in `app/api/chat` (15 messages a minute, 200 a day per user) is
+  counted per server instance.
+- Use npm 11 when changing dependencies: npm 9 removes `libc` fields from the
+  lockfile.

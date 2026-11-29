@@ -25,6 +25,7 @@ import { WorkoutHub } from "@/components/workout/workout-hub";
 import { onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
 import { createClient } from "@/lib/supabase/client";
+import { deleteWorkout, inChunks } from "@/lib/workout/api";
 import { exerciseByName } from "@/lib/workout/exercises";
 
 type Exercise = {
@@ -117,7 +118,7 @@ function MetricCard({
         <span className="text-sm text-lime-300">{unit}</span>
       </div>
 
-      <p className="mt-3 text-xs leading-5 text-zinc-500">{detail}</p>
+      <p className="mt-3 text-xs leading-5 text-zinc-400">{detail}</p>
     </div>
   );
 }
@@ -130,6 +131,24 @@ export default function ExercisePage() {
 const today = useToday();
   const [expandedWorkout, setExpandedWorkout] = useState<string | null>(null);
   const [supabase] = useState(() => createClient());
+
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  async function removeWorkout(id: string) {
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("Please log in again.");
+
+      await deleteWorkout(supabase, data.user.id, id);
+      setWorkouts((current) => current.filter((item) => item.id !== id));
+    } catch (error) {
+      setLoadError(
+        error instanceof Error ? error.message : "Unable to delete workout.",
+      );
+    } finally {
+      setConfirmDelete(null);
+    }
+  }
 
   const loadWorkouts = useCallback(async () => {
       // Save the completed workout to Supabase
@@ -147,12 +166,18 @@ const today = useToday();
         throw new Error("Please log in to view your workouts.");
       }
 
+      // The longest range shown is 90 days.
+      const since = new Date();
+      since.setHours(0, 0, 0, 0);
+      since.setDate(since.getDate() - 89);
+
       const { data: activities, error: activityError } = await supabase
         .from("activities")
         .select(
   "id, activity_type, duration_minutes, calories_burned, logged_at, notes, entry_source",
 )
         .eq("user_id", user.id)
+        .gte("logged_at", since.toISOString())
         .order("logged_at", { ascending: false });
 
       if (activityError) throw activityError;
@@ -166,37 +191,32 @@ const today = useToday();
 
       const activityIds = activityRows.map((activity) => activity.id);
 
-      const { data: exercises, error: exerciseError } = await supabase
-        .from("workout_exercises")
-        .select(
-          "id, activity_id, exercise_name, sets, reps, weight_kg, notes",
-        )
-        .eq("user_id", user.id)
-        .in("activity_id", activityIds)
-        .order("created_at", { ascending: true });
-
-      if (exerciseError) throw exerciseError;
-
-      const exerciseRows = exercises ?? [];
+      const exerciseRows = await inChunks(activityIds, (ids) =>
+        supabase
+          .from("workout_exercises")
+          .select(
+            "id, activity_id, exercise_name, sets, reps, weight_kg, notes",
+          )
+          .eq("user_id", user.id)
+          .in("activity_id", ids)
+          .order("created_at", { ascending: true }),
+      );
             // Load individual sets for all exercises
       const setMap = new Map<string, WorkoutSet[]>();
 
       if (exerciseRows.length > 0) {
         const exerciseIds = exerciseRows.map((exercise) => exercise.id);
 
-        const { data: workoutSetRows, error: workoutSetsError } =
-          await supabase
+        const workoutSetRows = await inChunks(exerciseIds, (ids) =>
+          supabase
             .from("workout_sets")
-            .select(
-              "id, exercise_id, set_number, reps, weight_kg, completed",
-            )
+            .select("id, exercise_id, set_number, reps, weight_kg, completed")
             .eq("user_id", user.id)
-            .in("exercise_id", exerciseIds)
-            .order("set_number", { ascending: true });
+            .in("exercise_id", ids)
+            .order("set_number", { ascending: true }),
+        );
 
-        if (workoutSetsError) throw workoutSetsError;
-
-        for (const set of workoutSetRows ?? []) {
+        for (const set of workoutSetRows) {
           const existing = setMap.get(set.exercise_id) ?? [];
 
           existing.push({
@@ -363,8 +383,8 @@ const chartData = useMemo(() => {
           </h1>
 
           <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
-            Track your gym sessions, exercises, sets, reps, and lifting
-            progress. Your saved workout records appear here.
+            Pick a muscle group or a plan, train set by set, and review your
+            progress.
           </p>
         </div>
 
@@ -388,7 +408,7 @@ const chartData = useMemo(() => {
       <div className="flex flex-wrap gap-2 rounded-xl border border-white/5 bg-[#111512] p-1 sm:w-fit">
         {(
           [
-            { days: 1, label: "DAILY" },
+            { days: 1, label: "TODAY" },
             { days: 7, label: "7 DAYS" },
             { days: 30, label: "30 DAYS" },
             { days: 90, label: "90 DAYS" },
@@ -461,7 +481,7 @@ const chartData = useMemo(() => {
             <h2 className="text-base font-bold text-white">
               Workout activity
             </h2>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-zinc-400">
               Minutes spent training each day
             </p>
           </div>
@@ -474,7 +494,7 @@ const chartData = useMemo(() => {
 
         <div className="h-[260px] w-full">
           {loading ? (
-            <div className="flex h-full items-center justify-center text-sm text-zinc-500">
+            <div className="flex h-full items-center justify-center text-sm text-zinc-400">
               Loading workout chart...
             </div>
           ) : (
@@ -527,24 +547,24 @@ const chartData = useMemo(() => {
           <h2 className="text-base font-bold text-white">
             Recent workout history
           </h2>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-400">
             Open a workout to see its exercises and lifting details.
           </p>
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-zinc-500">
+          <div className="py-12 text-center text-sm text-zinc-400">
             Loading your workouts...
           </div>
         ) : filteredWorkouts.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/10 bg-[#0c0f0d] px-4 py-12 text-center">
-            <Dumbbell size={30} className="mx-auto text-zinc-600" />
+            <Dumbbell size={30} className="mx-auto text-zinc-400" />
 
             <h3 className="mt-3 text-sm font-semibold text-white">
               No workouts in this period
             </h3>
 
-            <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-zinc-500">
+            <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-zinc-400">
               Finish a workout above, or log one through FitAI Assistant, and
               it will appear here with all its exercises.
             </p>
@@ -595,7 +615,7 @@ const chartData = useMemo(() => {
   </span>
 </div>
 
-                        <p className="mt-1 text-xs text-zinc-500">
+                        <p className="mt-1 text-xs text-zinc-400">
                           {formatDate(workout.logged_at)}
                         </p>
                       </div>
@@ -624,6 +644,22 @@ const chartData = useMemo(() => {
 
                   {expanded && (
                     <div className="space-y-2 border-t border-white/[0.06] p-3 sm:p-4">
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            confirmDelete === workout.id
+                              ? removeWorkout(workout.id)
+                              : setConfirmDelete(workout.id)
+                          }
+                          onBlur={() => setConfirmDelete(null)}
+                          className="min-h-10 rounded-lg px-3 text-xs font-semibold text-zinc-400 hover:text-red-300"
+                        >
+                          {confirmDelete === workout.id
+                            ? "Confirm delete"
+                            : "Delete workout"}
+                        </button>
+                      </div>
                       {workout.exercises.map((exercise, index) => (
                         <div
                           key={exercise.id}
@@ -635,7 +671,7 @@ const chartData = useMemo(() => {
 
                                                     {exercise.set_details.length > 0 ? (
                             <div className="mt-4 space-y-2">
-                              <div className="grid grid-cols-4 gap-2 px-2 text-[10px] font-medium uppercase text-zinc-500">
+                              <div className="grid grid-cols-4 gap-2 px-2 text-[10px] font-medium uppercase text-zinc-400">
                                 <span>Set</span>
                                 <span>Weight</span>
                                 <span>{exerciseByName(exercise.exercise_name)?.timed ? "Time" : "Reps"}</span>
@@ -664,7 +700,7 @@ const chartData = useMemo(() => {
                                     className={`text-[10px] font-semibold ${
                                       set.completed
                                         ? "text-lime-300"
-                                        : "text-zinc-500"
+                                        : "text-zinc-400"
                                     }`}
                                   >
                                     {set.completed ? "Completed" : "Skipped"}
@@ -675,7 +711,7 @@ const chartData = useMemo(() => {
                           ) : (
                             <div className="mt-3 grid grid-cols-3 gap-2">
                               <div className="rounded-lg bg-[#0c0f0d] p-2">
-                                <p className="text-[10px] text-zinc-500">
+                                <p className="text-[10px] text-zinc-400">
                                   Sets
                                 </p>
                                 <p className="mt-1 text-sm font-bold text-white">
@@ -684,7 +720,7 @@ const chartData = useMemo(() => {
                               </div>
 
                               <div className="rounded-lg bg-[#0c0f0d] p-2">
-                                <p className="text-[10px] text-zinc-500">
+                                <p className="text-[10px] text-zinc-400">
                                   Reps (average)
                                 </p>
                                 <p className="mt-1 text-sm font-bold text-white">
@@ -693,7 +729,7 @@ const chartData = useMemo(() => {
                               </div>
 
                               <div className="rounded-lg bg-[#0c0f0d] p-2">
-                                <p className="text-[10px] text-zinc-500">
+                                <p className="text-[10px] text-zinc-400">
                                   Weight (average)
                                 </p>
                                 <p className="mt-1 text-sm font-bold text-white">
@@ -704,7 +740,7 @@ const chartData = useMemo(() => {
                           )}
 
                           {exercise.notes && (
-                            <p className="mt-3 text-xs text-zinc-500">
+                            <p className="mt-3 text-xs text-zinc-400">
                               {exercise.notes}
                             </p>
                           )}
@@ -719,7 +755,7 @@ const chartData = useMemo(() => {
         )}
       </section>
 
-      <p className="text-center text-[10px] leading-5 text-zinc-600">
+      <p className="text-center text-[10px] leading-5 text-zinc-400">
         Workout statistics are calculated from your saved exercise records.
         Calorie values are estimates when supplied.
       </p>

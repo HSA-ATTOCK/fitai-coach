@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
             </div>
 
             <p className="mb-3 font-mono text-xs tracking-[0.25em] text-[#B7FF3C]">
-              ACCOUNT RECOVERY PROTOCOL
+              ACCOUNT RECOVERY
             </p>
 
             <h1 className="text-3xl font-bold tracking-tight text-white">
@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
                     </label>
 
                     <div className="relative">
-                      <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
+                      <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
 
                       <input
                         id="email"
@@ -175,9 +175,6 @@ export default function ForgotPasswordPage() {
             )}
           </div>
 
-          <p className="mt-6 text-center font-mono text-[10px] tracking-widest text-gray-600">
-            FITAI COACH • SECURE AUTHENTICATION
-          </p>
         </div>
       </div>
     </AuthShell>

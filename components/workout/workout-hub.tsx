@@ -56,7 +56,7 @@ function PlanCard({
                   className="w-full"
                 />
               ) : (
-                <Dumbbell size={18} className="text-zinc-500" />
+                <Dumbbell size={18} className="text-zinc-400" />
               )}
             </span>
           );
@@ -64,7 +64,7 @@ function PlanCard({
       </div>
 
       <h3 className="mt-3 truncate text-sm font-bold text-white">{name}</h3>
-      <p className="mt-1 text-xs text-zinc-500">{detail}</p>
+      <p className="mt-1 text-xs text-zinc-400">{detail}</p>
 
       <div className="mt-4 flex gap-2">
         <button
@@ -215,7 +215,7 @@ export function WorkoutHub() {
                   <h3 className="text-sm font-bold text-white group-hover:text-lime-300">
                     {category.name}
                   </h3>
-                  <p className="mt-1 text-[11px] leading-4 text-zinc-500">
+                  <p className="mt-1 text-[11px] leading-4 text-zinc-400">
                     {category.description}
                   </p>
                   <p className="mt-2 text-[11px] font-semibold text-lime-300">
@@ -242,7 +242,7 @@ export function WorkoutHub() {
 
         {plans.length === 0 ? (
           !plansError && (
-            <p className="rounded-2xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-500">
+            <p className="rounded-2xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-400">
               No saved plans yet. Create one and reuse it any day.
             </p>
           )

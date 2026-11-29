@@ -19,7 +19,7 @@ export function Card({
   );
 }
 export function SectionTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
-  return <div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-base font-semibold sm:text-lg">{title}</h2>{subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}</div>{action}</div>;
+  return <div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-base font-semibold sm:text-lg">{title}</h2>{subtitle && <p className="mt-1 text-sm text-zinc-400">{subtitle}</p>}</div>{action}</div>;
 }
 export function PrimaryButton({
   type = "button",
@@ -35,5 +35,5 @@ export function PrimaryButton({
   );
 }
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
-  return <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 px-5 py-10 text-center"><span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-zinc-900 text-xl text-lime-300">✳</span><h3 className="font-semibold">{title}</h3><p className="mt-1 max-w-sm text-sm text-zinc-500">{description}</p>{action && <div className="mt-4">{action}</div>}</div>;
+  return <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 px-5 py-10 text-center"><span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-zinc-900 text-xl text-lime-300">✳</span><h3 className="font-semibold">{title}</h3><p className="mt-1 max-w-sm text-sm text-zinc-400">{description}</p>{action && <div className="mt-4">{action}</div>}</div>;
 }

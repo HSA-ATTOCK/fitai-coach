@@ -1,9 +1,8 @@
 
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -13,10 +12,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-function VerifyEmailContent() {
-  const searchParams = useSearchParams();
-  const email = searchParams.get("email") || "";
-  const name = searchParams.get("name") || "";
+export default function VerifyEmailPage() {
+  const email = useSyncExternalStore(
+    () => () => {},
+    () => sessionStorage.getItem("fitai:verify-email") ?? "",
+    () => "",
+  );
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -64,7 +65,7 @@ function VerifyEmailContent() {
           </p>
 
           <h1 className="text-3xl font-extrabold tracking-tight text-white">
-            {name ? `Welcome, ${name}!` : "Check Your Email"}
+            Check Your Email
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-[#a4ada5]">
@@ -139,22 +140,7 @@ function VerifyEmailContent() {
           </Link>
         </section>
 
-        <p className="mt-5 text-center text-[10px] uppercase tracking-wider text-[#737d73]">
-          Secure Authentication · Supabase
-        </p>
       </div>
     </AuthShell>
-  );
-}
-
-export default function VerifyEmailPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#0b0e0c]" />
-      }
-    >
-      <VerifyEmailContent />
-    </Suspense>
   );
 }

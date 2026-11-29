@@ -1,4 +1,5 @@
 
+import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -6,13 +7,7 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
 
   const code = requestUrl.searchParams.get("code");
-  const next = requestUrl.searchParams.get("next");
-
-  // Allow only safe internal redirect paths.
-  const safeNext =
-    next?.startsWith("/") && !next.startsWith("//")
-      ? next
-      : "/dashboard";
+  const safeNext = safePath(requestUrl.searchParams.get("next"), "/dashboard");
 
   if (code) {
     const supabase = await createClient();

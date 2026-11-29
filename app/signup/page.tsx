@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { GoogleButton } from "@/components/auth/google-button";
 import { createClient } from "@/lib/supabase/client";
 import { Eye, EyeOff, UserRound, Mail, Lock } from "lucide-react";
 
@@ -18,7 +19,6 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -33,11 +33,6 @@ export default function SignupPage() {
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
-      return;
-    }
-
-    if (!acceptedTerms) {
-      setError("Please accept the terms and conditions.");
       return;
     }
 
@@ -72,9 +67,9 @@ export default function SignupPage() {
         return;
       }
 
-      router.push(
-        `/verify-email?email=${encodeURIComponent(email.trim())}&name=${encodeURIComponent(name.trim())}`
-      );
+      // Keep the address out of the URL and browser history.
+      sessionStorage.setItem("fitai:verify-email", email.trim());
+      router.push("/verify-email");
     } catch (err) {
       console.error("Signup error:", err);
       setError("Something went wrong. Please try again.");
@@ -89,7 +84,7 @@ export default function SignupPage() {
         <section className="rounded-2xl border border-[#424935] bg-[#1a1c1b] p-6 shadow-2xl sm:p-8">
           <div className="mb-7">
             <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#96da06]">
-              Join the protocol
+              Join FitAI Coach
             </p>
 
             <h1 className="text-3xl font-extrabold tracking-tight text-white">
@@ -101,26 +96,7 @@ export default function SignupPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              setError("Google sign-up is not configured yet. Please register using email.")
-            }
-            className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#424935] bg-[#121413] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#b0f734]"
-          >
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white font-bold text-[#4285F4]">
-              G
-            </span>
-            Continue with Google
-          </button>
-
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#424935]" />
-            <span className="text-[10px] uppercase tracking-widest text-[#737d73]">
-              Or register with email
-            </span>
-            <div className="h-px flex-1 bg-[#424935]" />
-          </div>
+          <GoogleButton divider="Or register with email" onError={setError} />
 
           <form onSubmit={handleSignup} className="space-y-5">
             <div>
@@ -224,26 +200,6 @@ export default function SignupPage() {
               </div>
             </div>
 
-            <label className="flex items-start gap-3 text-xs leading-5 text-[#a4ada5]">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(event) => setAcceptedTerms(event.target.checked)}
-                className="mt-1 accent-[#b0f734]"
-              />
-              <span>
-                I agree to the{" "}
-                <a href="#terms" className="font-semibold text-[#b0f734] hover:underline">
-                  Terms of Service
-                </a>{" "}
-                and{" "}
-                <a href="#privacy" className="font-semibold text-[#b0f734] hover:underline">
-                  Privacy Policy
-                </a>
-                .
-              </span>
-            </label>
-
             {error && (
               <p
                 role="alert"
@@ -270,11 +226,6 @@ export default function SignupPage() {
           </p>
         </section>
 
-        <div className="mt-5 text-center">
-          <p className="text-[10px] uppercase tracking-wider text-[#737d73]">
-            Secure Authentication · Supabase
-          </p>
-        </div>
       </div>
     </AuthShell>
   );

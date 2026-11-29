@@ -1,35 +1,53 @@
-
 import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
-  Utensils,
-  Target,
+  Dumbbell,
+  MessageCircle,
   Sparkles,
+  Target,
+  Utensils,
 } from "lucide-react";
 
+import { ExerciseFigure } from "@/components/workout/exercise-figure";
+import { CATEGORIES, EXERCISES } from "@/lib/workout/exercises";
+
 const features = [
+  {
+    icon: MessageCircle,
+    title: "AI assistant",
+    description:
+      "Describe a meal or workout in your own words, check the estimate, then save it.",
+    href: "/dashboard",
+    label: "Ask the assistant",
+  },
+  {
+    icon: Dumbbell,
+    title: "Guided workouts",
+    description: `${EXERCISES.length} illustrated exercises, your own plans, and a rest timer after every set.`,
+    href: "/exercise",
+    label: "Start training",
+  },
   {
     icon: Utensils,
     title: "Nutrition tracking",
     description:
-      "Review your meals, calories, and macronutrients in one place.",
+      "Review meals, calories and macronutrients, ingredient by ingredient.",
     href: "/food-history",
-    label: "Explore food history",
+    label: "Open food history",
   },
   {
     icon: BarChart3,
     title: "Progress analytics",
     description:
-      "Track your weight trends, workout activity, and nutrition consistency.",
+      "See weight trends, training time and how consistent your nutrition is.",
     href: "/progress",
     label: "View progress",
   },
   {
     icon: Target,
-    title: "Personal fitness goals",
-    description:
-      "Review your fitness profile, target weight, and nutrition goals.",
+    title: "Personal goals",
+    description: "Set a target weight and daily calorie, macro and water goals.",
     href: "/profile",
     label: "Manage goals",
   },
@@ -37,60 +55,82 @@ const features = [
 
 export default function Home() {
   return (
-    <div className="mx-auto max-w-6xl space-y-10 py-6 sm:py-10">
+    <div className="mx-auto max-w-6xl space-y-12 py-6 sm:py-10">
       <section className="relative overflow-hidden rounded-3xl border border-lime-300/15 bg-gradient-to-br from-lime-300/10 via-[#151a15] to-[#101211] p-7 sm:p-12">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-300/10 blur-3xl" />
 
         <div className="relative max-w-3xl">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-lime-300/20 bg-lime-300/5 px-3 py-2 text-xs font-medium text-lime-300">
-            <Sparkles size={15} />
-            YOUR PERSONAL FITNESS COMPANION
+            <Sparkles size={15} aria-hidden="true" />
+            Your personal fitness companion
           </div>
 
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
             Build better habits.
-            <span className="block text-lime-300">
-              Track your progress.
-            </span>
+            <span className="block text-lime-300">Track your progress.</span>
           </h1>
 
           <p className="mt-5 max-w-2xl text-base leading-7 text-zinc-400 sm:text-lg">
-            Your fitness journey starts with understanding your nutrition,
-            monitoring your progress, and setting goals that work for you.
+            Log food, train with guided workouts and watch your progress, all in
+            one place.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="/dashboard"
+              href="/signup"
               className="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-3 font-semibold text-zinc-950 transition hover:bg-lime-200"
             >
-              Open dashboard <ArrowRight size={18} />
+              Get started <ArrowRight size={18} aria-hidden="true" />
             </Link>
 
             <Link
-              href="/profile"
+              href="/dashboard"
               className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 font-medium text-white transition hover:bg-white/10"
             >
-              Set fitness goals
+              Open dashboard
             </Link>
           </div>
         </div>
       </section>
 
       <section>
-        <div className="mb-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime-300">
-            YOUR FITNESS WORKSPACE
-          </p>
-          <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
-            Everything you need to stay on track
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-400">
-  Access your nutrition, progress, and personal fitness goals.
-</p>
-        </div>
+        <h2 className="text-2xl font-bold sm:text-3xl">
+          Train any muscle group
+        </h2>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {CATEGORIES.map((category) => {
+            const exercise = EXERCISES.find(
+              (item) => item.category === category.id,
+            );
 
-        <div className="grid gap-4 md:grid-cols-3">
+            return (
+              <Link
+                key={category.id}
+                href={`/exercise/build?category=${category.id}`}
+                className="rounded-2xl border border-white/[0.07] bg-[#111512] p-4 text-center transition hover:border-lime-300/40"
+              >
+                {exercise && (
+                  <ExerciseFigure
+                    figure={exercise.figure}
+                    label=""
+                    className="mx-auto w-full max-w-[130px]"
+                  />
+                )}
+                <span className="mt-2 block text-sm font-bold">
+                  {category.name}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-2xl font-bold sm:text-3xl">
+          Everything you need to stay on track
+        </h2>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => {
             const Icon = feature.icon;
 
@@ -100,7 +140,7 @@ export default function Home() {
                 className="flex flex-col rounded-2xl border border-white/10 bg-[#111412] p-6 transition hover:border-lime-300/30"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime-300/10 text-lime-300">
-                  <Icon size={24} />
+                  <Icon size={24} aria-hidden="true" />
                 </div>
 
                 <h3 className="mt-5 text-lg font-bold">{feature.title}</h3>
@@ -112,14 +152,13 @@ export default function Home() {
                   href={feature.href}
                   className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-lime-300 hover:text-lime-200"
                 >
-                  {feature.label} <ArrowRight size={16} />
+                  {feature.label} <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </article>
             );
           })}
         </div>
       </section>
-
     </div>
   );
 }

@@ -49,7 +49,11 @@ export default function ResetPasswordPage() {
     setLoading(false);
 
     if (updateError) {
-      setError(updateError.message);
+      setError(
+        updateError.name === "AuthSessionMissingError"
+          ? "This reset link is invalid or has expired. Please request a new one."
+          : updateError.message,
+      );
       return;
     }
 
@@ -58,7 +62,7 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthShell>
-      <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center bg-[#121413] px-4 py-12 text-[#e2e3e0]">
+      <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center py-8 text-[#e2e3e0]">
         <div className="w-full max-w-md">
           <section className="rounded-2xl border border-[#424935] bg-[#1a1c1b] p-6 shadow-2xl sm:p-8">
             <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#b0f734]/20 bg-[#b0f734]/10 text-[#b0f734]">
@@ -79,7 +83,7 @@ export default function ResetPasswordPage() {
 
             <p className="mt-3 text-sm leading-6 text-[#a4ada5]">
               {success
-                ? "Your password has been successfully updated. You can now sign in using your new password."
+                ? "Your password has been successfully updated. You are signed in and ready to go."
                 : "Choose a strong new password for your FitAI Coach account."}
             </p>
 
@@ -184,10 +188,10 @@ export default function ResetPasswordPage() {
               </form>
             ) : (
               <Link
-                href="/login"
+                href="/dashboard"
                 className="mt-7 flex w-full items-center justify-center rounded-xl bg-[#b0f734] px-5 py-3.5 text-sm font-bold text-[#121413] transition hover:bg-[#96da06]"
               >
-                Continue to Login
+                Continue to Dashboard
               </Link>
             )}
 
@@ -202,11 +206,8 @@ export default function ResetPasswordPage() {
             )}
           </section>
 
-          <p className="mt-5 text-center text-[10px] uppercase tracking-wider text-[#737d73]">
-            Secure Authentication · Supabase
-          </p>
         </div>
-      </main>
+      </div>
     </AuthShell>
   );
 }

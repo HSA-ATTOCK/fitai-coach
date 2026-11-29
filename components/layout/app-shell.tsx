@@ -20,11 +20,11 @@ import { useChat } from "@/lib/chat/chat-store";
 import { createClient } from "@/lib/supabase/client";
 
 const links = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/progress", label: "Progress", icon: ChartNoAxesCombined },
-  { href: "/exercise", label: "Exercise", icon: Dumbbell },
-  { href: "/food-history", label: "Food History", icon: Utensils },
-  { href: "/profile", label: "Profile & Goals", icon: UserRound },
+  { href: "/dashboard", label: "Dashboard", short: "Home", icon: LayoutDashboard },
+  { href: "/progress", label: "Progress", short: "Progress", icon: ChartNoAxesCombined },
+  { href: "/exercise", label: "Exercise", short: "Train", icon: Dumbbell },
+  { href: "/food-history", label: "Food History", short: "Food", icon: Utensils },
+  { href: "/profile", label: "Profile & Goals", short: "Profile", icon: UserRound },
 ];
 
 function NavLinks({ mobile = false }: { mobile?: boolean }) {
@@ -39,7 +39,7 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
           : "flex flex-col gap-2"
       }
     >
-      {links.map(({ href, label, icon: Icon }) => {
+      {links.map(({ href, label, short, icon: Icon }) => {
         const active =
           pathname === href ||
           (href !== "/" && pathname.startsWith(`${href}/`));
@@ -60,7 +60,7 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
             }`}
           >
             <Icon size={mobile ? 19 : 18} aria-hidden="true" />
-            <span>{label}</span>
+            <span>{mobile ? short : label}</span>
           </Link>
         );
       })}
@@ -68,12 +68,24 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
   );
 }
 
+// Pages for visitors, shown without the app navigation.
+const PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+];
+
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { accountEpoch } = useChat();
   // The live workout gets the whole screen. Only classes change, so pages
   // are not remounted.
-  const focused = usePathname() === "/workout";
+  const pathname = usePathname();
+  const isPublic = PUBLIC_PATHS.includes(pathname);
+  const focused = pathname === "/workout" || isPublic;
 
   const [user, setUser] = useState<User | null>(null);
   const [displayName, setDisplayName] = useState("Loading...");
@@ -185,6 +197,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#080a09] text-[#f4f7f3]">
+      <a
+        href="#content"
+        className="sr-only z-[100] rounded-lg bg-lime-300 px-4 py-2 font-bold text-zinc-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
       {/* Desktop Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col border-r border-white/5 bg-[#0d0f0e] px-4 py-6 ${focused ? "" : "md:flex"}`}
@@ -196,7 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <span>
             <strong className="block text-lg">FitAI Coach</strong>
-            <small className="text-xs text-zinc-500">
+            <small className="text-xs text-zinc-400">
               Fitness companion
             </small>
           </span>
@@ -218,7 +236,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {displayName}
                   </p>
 
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-zinc-400">
                     Signed-in account
                   </p>
                 </div>
@@ -250,30 +268,65 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className={`min-h-screen ${focused ? "" : "md:pl-[250px]"}`}>
         {/* Header */}
         <header
-          className={`sticky top-0 z-30 h-16 ${focused ? "hidden" : "flex"} items-center justify-between border-b border-white/5 bg-[#080a09]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8`}
+          className={`sticky top-0 z-30 h-16 items-center justify-between border-b border-white/5 bg-[#080a09]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8 ${
+            isPublic ? "flex" : focused ? "hidden" : "flex md:hidden"
+          }`}
         >
-          <Link href="/" className="flex items-center gap-2 md:hidden">
+          <Link href="/" className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-lime-300 text-zinc-950">
-              <Activity size={19} />
+              <Activity size={19} aria-hidden="true" />
             </span>
-
             <strong>FitAI Coach</strong>
           </Link>
 
-
-          {/* <div className="ml-auto flex items-center">
-            <div
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-zinc-800 text-sm font-semibold"
-              aria-label={`${displayName}'s profile`}
-              title={displayName}
-            >
-              {initial}
+          {!loadingUser && (
+            <div className="flex items-center gap-2">
+              {user ? (
+                <>
+                  {isPublic && (
+                    <Link
+                      href="/dashboard"
+                      className="flex min-h-10 items-center rounded-xl bg-lime-300 px-4 text-sm font-bold text-zinc-950 hover:bg-lime-200"
+                    >
+                      Dashboard
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={loggingOut}
+                    aria-label={`Log out ${displayName}`}
+                    className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
+                  >
+                    <LogOut size={16} aria-hidden="true" />
+                    <span className="hidden sm:inline">Log out</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className="flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-zinc-200 hover:bg-zinc-800"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    href="/signup"
+                    className="flex min-h-10 items-center rounded-xl bg-lime-300 px-4 text-sm font-bold text-zinc-950 hover:bg-lime-200"
+                  >
+                    Sign up
+                  </Link>
+                </>
+              )}
             </div>
-          </div> */}
+          )}
         </header>
 
         {/* Page Content */}
-        <main className="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 md:pb-8">
+        <main
+          id="content"
+          className="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 md:pb-8"
+        >
           {/* Remount pages when the account is left: the router can keep
               visited pages and their state alive between navigations. */}
           <Fragment key={accountEpoch}>{children}</Fragment>

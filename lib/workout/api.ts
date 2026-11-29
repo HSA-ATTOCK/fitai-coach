@@ -147,6 +147,45 @@ export async function fetchLastSets(
   return result;
 }
 
+/** Runs an id filter in batches, so the request URL stays short. */
+export async function inChunks<T>(
+  ids: string[],
+  query: (
+    ids: string[],
+  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<T[]> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50));
+
+  const results = await Promise.all(chunks.map((chunk) => query(chunk)));
+
+  return results.flatMap(({ data, error }) => {
+    if (error) fail(error);
+    return data ?? [];
+  });
+}
+
+/** Deletes a workout with its sets and exercises. */
+export async function deleteWorkout(
+  supabase: SupabaseClient,
+  userId: string,
+  activityId: string,
+) {
+  for (const [table, column] of [
+    ["workout_sets", "activity_id"],
+    ["workout_exercises", "activity_id"],
+    ["activities", "id"],
+  ] as const) {
+    const { error } = await supabase
+      .from(table)
+      .delete()
+      .eq(column, activityId)
+      .eq("user_id", userId);
+
+    if (error) fail(error);
+  }
+}
+
 /** Saves the exercises that have at least one completed set. */
 export async function saveWorkout(
   supabase: SupabaseClient,

@@ -1,24 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
 @import "tailwindcss";
-
-.material-symbols-outlined {
-  font-family: "Material Symbols Outlined";
-  font-weight: normal;
-  font-style: normal;
-  font-size: 24px;
-  line-height: 1;
-  display: inline-block;
-  white-space: nowrap;
-  direction: ltr;
-  font-feature-settings: "liga";
-  -webkit-font-feature-settings: "liga";
-  -webkit-font-smoothing: antialiased;
-  font-variation-settings:
-    "FILL" 0,
-    "wght" 400,
-    "GRAD" 0,
-    "opsz" 24;
-}
 
 @theme {
   --color-tertiary: #ffffff;
@@ -72,18 +52,18 @@
   --spacing-space-md: 1rem;
   --spacing-space-sm: .5rem;
   --spacing-space-xs: .25rem;
-  --font-metric-label: 'JetBrains Mono', monospace;
-  --font-metric-stat: 'JetBrains Mono', monospace;
-  --font-label-caps: 'JetBrains Mono', monospace;
-  --font-body-lg: 'Plus Jakarta Sans', sans-serif;
-  --font-body-md: 'Plus Jakarta Sans', sans-serif;
-  --font-body-sm: 'Plus Jakarta Sans', sans-serif;
-  --font-display-hero: 'Plus Jakarta Sans', sans-serif;
-  --font-display-hero-mobile: 'Plus Jakarta Sans', sans-serif;
-  --font-headline-lg: 'Plus Jakarta Sans', sans-serif;
-  --font-headline-lg-mobile: 'Plus Jakarta Sans', sans-serif;
-  --font-headline-md: 'Plus Jakarta Sans', sans-serif;
-  --font-headline-sm: 'Plus Jakarta Sans', sans-serif;
+  --font-metric-label: var(--font-geist-mono), system-ui, sans-serif;
+  --font-metric-stat: var(--font-geist-mono), system-ui, sans-serif;
+  --font-label-caps: var(--font-geist-mono), system-ui, sans-serif;
+  --font-body-lg: var(--font-geist-sans), system-ui, sans-serif;
+  --font-body-md: var(--font-geist-sans), system-ui, sans-serif;
+  --font-body-sm: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display-hero: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display-hero-mobile: var(--font-geist-sans), system-ui, sans-serif;
+  --font-headline-lg: var(--font-geist-sans), system-ui, sans-serif;
+  --font-headline-lg-mobile: var(--font-geist-sans), system-ui, sans-serif;
+  --font-headline-md: var(--font-geist-sans), system-ui, sans-serif;
+  --font-headline-sm: var(--font-geist-sans), system-ui, sans-serif;
   --text-metric-label: 12px;
   --text-metric-label--line-height: 16px;
   --text-metric-label--letter-spacing: .06em;
@@ -118,8 +98,12 @@
 
 html, body { margin: 0; padding: 0; }
 body { overscroll-behavior: none; }
-::-webkit-scrollbar { display: none; }
-.material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; word-wrap: normal; direction: ltr; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+html { color-scheme: dark; scrollbar-color: #3a433b #0d0f0e; scrollbar-width: thin; }
+body { font-family: var(--font-geist-sans), system-ui, sans-serif; background: #080a09; }
+:where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid #b7ff3c; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 .accent-on-surface { accent-color: #e2e3e0; }
 .accent-primary-container { accent-color: #b0f734; }
 .accent-secondary { accent-color: #c4c7c2; }

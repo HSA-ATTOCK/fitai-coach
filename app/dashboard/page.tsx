@@ -11,11 +11,13 @@ import {
   Target,
   Utensils,
   Droplets,
+  Dumbbell,
   Flame,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 import { ChatPanel } from "@/components/chat/chat-panel";
+import { QuickLog } from "@/components/dashboard/quick-log";
 import { DailySummary } from "@/components/dashboard/daily-summary";
 import { Card } from "@/components/ui/primitives";
 
@@ -196,7 +198,7 @@ export default function DashboardPage() {
               <h2 className="text-lg font-semibold text-white sm:text-xl">
                 Your fitness assistant
               </h2>
-              <p className="mt-1 text-sm leading-5 text-zinc-500">
+              <p className="mt-1 text-sm leading-5 text-zinc-400">
                 Tell the assistant about your day.
               </p>
             </div>
@@ -207,6 +209,7 @@ export default function DashboardPage() {
 
         <aside className="min-w-0 space-y-5">
           <DailySummary />
+          <QuickLog />
 
           <Card className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
@@ -219,7 +222,7 @@ export default function DashboardPage() {
                   <h2 className="font-semibold text-white">
                     Daily targets
                   </h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     Your saved daily goals
                   </p>
                 </div>
@@ -278,7 +281,7 @@ export default function DashboardPage() {
 
               <div>
                 <h2 className="font-semibold text-white">Your records</h2>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   Review your logged activity
                 </p>
               </div>
@@ -295,7 +298,21 @@ export default function DashboardPage() {
                 </span>
                 <ArrowRight
                   size={16}
-                  className="text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-lime-300"
+                  className="text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-lime-300"
+                />
+              </Link>
+
+              <Link
+                href="/exercise"
+                className="group flex min-h-12 items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#0c0f0d] px-4 text-sm text-zinc-300 transition hover:border-lime-300/30 hover:bg-lime-300/[0.04]"
+              >
+                <span className="flex items-center gap-3">
+                  <Dumbbell size={17} className="text-lime-300" />
+                  Workouts
+                </span>
+                <ArrowRight
+                  size={16}
+                  className="text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-lime-300"
                 />
               </Link>
 
@@ -312,12 +329,12 @@ export default function DashboardPage() {
                 </span>
                 <ArrowRight
                   size={16}
-                  className="text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-lime-300"
+                  className="text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-lime-300"
                 />
               </Link>
             </div>
 
-            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-xs leading-5 text-zinc-500">
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-xs leading-5 text-zinc-400">
               <MessageCircle
                 size={15}
                 className="mt-0.5 shrink-0 text-lime-300"

@@ -10,8 +10,11 @@ import {
   Pencil,
   X,
   ChevronDown,
+  Plus,
 } from "lucide-react";
 
+import { Dialog } from "@/components/ui/dialog";
+import { notifyDataUpdated, onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
 import { sumIngredients } from "@/lib/nutrition";
 import { createClient } from "@/lib/supabase/client";
@@ -81,12 +84,18 @@ const [expandedMealId, setExpandedMealId] = useState<string | null>(null);
         return;
       }
 
+      // The longest range shown is 90 days.
+      const since = new Date();
+      since.setHours(0, 0, 0, 0);
+      since.setDate(since.getDate() - 89);
+
       const { data, error: mealsError } = await supabase
         .from("meals")
         .select(
   "id, meal_type, description, calories, protein_g, carbs_g, fat_g, logged_at, ingredients"
 )
         .eq("user_id", user.id)
+        .gte("logged_at", since.toISOString())
         .order("logged_at", { ascending: false });
 
       if (mealsError) {
@@ -115,6 +124,8 @@ const [expandedMealId, setExpandedMealId] = useState<string | null>(null);
     }
 
     loadMeals();
+
+    return onDataUpdated(loadMeals);
   }, [supabase]);
 
   // Date range filtering
@@ -192,7 +203,7 @@ const filtered = useMemo(
       return;
     }
 
-    const values = [
+    const numbers = [
       editingEntry.calories,
       editingEntry.protein,
       editingEntry.carbs,
@@ -200,7 +211,7 @@ const filtered = useMemo(
     ];
 
     if (
-      values.some(
+      numbers.some(
         (value) => !Number.isFinite(value) || value < 0,
       )
     ) {
@@ -222,19 +233,27 @@ const filtered = useMemo(
       return;
     }
 
-    const { error: updateError } = await supabase
-      .from("meals")
-      .update({
-  description: editingEntry.name.trim(),
-  meal_type: editingEntry.category.toLowerCase(),
-  calories: editingEntry.calories,
-  protein_g: editingEntry.protein,
-  carbs_g: editingEntry.carbs,
-  fat_g: editingEntry.fat,
-  ingredients: editingEntry.ingredients ?? [],
-})
-      .eq("id", editingEntry.id)
-      .eq("user_id", user.id);
+    const values = {
+      description: editingEntry.name.trim(),
+      meal_type: editingEntry.category.toLowerCase(),
+      calories: Math.round(editingEntry.calories),
+      protein_g: editingEntry.protein,
+      carbs_g: editingEntry.carbs,
+      fat_g: editingEntry.fat,
+      ingredients: editingEntry.ingredients ?? [],
+    };
+
+    const { error: updateError } = editingEntry.id
+      ? await supabase
+          .from("meals")
+          .update(values)
+          .eq("id", editingEntry.id)
+          .eq("user_id", user.id)
+      : await supabase.from("meals").insert({
+          ...values,
+          user_id: user.id,
+          logged_at: new Date().toISOString(),
+        });
 
     if (updateError) {
       setError(updateError.message);
@@ -242,17 +261,8 @@ const filtered = useMemo(
       return;
     }
 
-    setFoodEntries((current) =>
-      current.map((entry) =>
-        entry.id === editingEntry.id
-          ? {
-              ...editingEntry,
-              name: editingEntry.name.trim(),
-            }
-          : entry,
-      ),
-    );
-
+    // Reloads this list and any other view of today's meals.
+    notifyDataUpdated();
     setEditingEntry(null);
     setIsSaving(false);
   }
@@ -289,9 +299,7 @@ const filtered = useMemo(
       return;
     }
 
-    setFoodEntries((current) =>
-      current.filter((entry) => entry.id !== confirmId),
-    );
+    notifyDataUpdated();
 
     setConfirmId(null);
     setIsDeleting(false);
@@ -313,33 +321,46 @@ const filtered = useMemo(
             Nutrition journal
           </p>
           <h1 className="mt-2 text-3xl font-bold">Food History</h1>
-          <p className="mt-2 text-sm text-zinc-500">
+          <p className="mt-2 text-sm text-zinc-400">
             Review and manage your saved meals and nutrition information.
           </p>
         </div>
 
-        <span className="rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-zinc-400">
-          {foodEntries.length} meals
-        </span>
+        <PrimaryButton
+          onClick={() =>
+            setEditingEntry({
+              id: "",
+              name: "",
+              category: "Lunch",
+              date: "",
+              calories: 0,
+              protein: 0,
+              carbs: 0,
+              fat: 0,
+            })
+          }
+        >
+          <Plus size={16} /> Add meal
+        </PrimaryButton>
       </div>
 
       {/* Nutrition totals */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           ["Calories", totals.calories.toLocaleString(), "kcal"],
-          ["Protein", totals.protein, "g"],
-          ["Carbs", totals.carbs, "g"],
-          ["Fat", totals.fat, "g"],
+          ["Protein", Math.round(totals.protein * 10) / 10, "g"],
+          ["Carbs", Math.round(totals.carbs * 10) / 10, "g"],
+          ["Fat", Math.round(totals.fat * 10) / 10, "g"],
         ].map(([label, value, unit]) => (
           <Card key={label} className="p-4">
-            <p className="text-xs text-zinc-500">{label}</p>
+            <p className="text-xs text-zinc-400">{label}</p>
             <p className="mt-2 text-2xl font-bold">
               {value}
-              <span className="ml-1 text-xs font-normal text-zinc-500">
+              <span className="ml-1 text-xs font-normal text-zinc-400">
                 {unit}
               </span>
             </p>
-            <p className="mt-1 text-[10px] text-zinc-600">
+            <p className="mt-1 text-[10px] text-zinc-400">
               Filtered saved meals
             </p>
           </Card>
@@ -357,7 +378,7 @@ const filtered = useMemo(
 <div className="flex flex-wrap gap-2">
   {(
     [
-      { days: 1, label: "Daily" },
+      { days: 1, label: "Today" },
       { days: 7, label: "7 Days" },
       { days: 30, label: "30 Days" },
       { days: 90, label: "90 Days" },
@@ -379,8 +400,9 @@ const filtered = useMemo(
   ))}
 </div>
 
-<p className="text-xs text-zinc-500">
-  Showing {filtered.length} matching meals
+<p className="my-3 text-xs text-zinc-400">
+  Showing {filtered.length} matching{" "}
+  {filtered.length === 1 ? "meal" : "meals"}
 </p>
 
 <div className="flex flex-col gap-3 lg:flex-row">
@@ -388,7 +410,7 @@ const filtered = useMemo(
             <span className="sr-only">Search meals</span>
             <Search
               size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
             />
             <input
               value={search}
@@ -445,7 +467,7 @@ const filtered = useMemo(
               </span>
             </div>
 
-            <p className="mt-1 flex items-center gap-1 text-xs text-zinc-600">
+            <p className="mt-1 flex items-center gap-1 text-xs text-zinc-400">
               <CalendarDays size={12} />
               {new Date(entry.date).toLocaleString([], {
                 dateStyle: "medium",
@@ -534,35 +556,35 @@ const filtered = useMemo(
                         {ingredient.name}
                       </p>
 
-                      <span className="text-xs text-zinc-500">
+                      <span className="text-xs text-zinc-400">
                         {ingredient.portion}
                       </span>
                     </div>
 
                     <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                       <div>
-                        <p className="text-[10px] text-zinc-500">Calories</p>
+                        <p className="text-[10px] text-zinc-400">Calories</p>
                         <p className="mt-1 text-sm font-semibold text-white">
                           {ingredient.calories} kcal
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-[10px] text-zinc-500">Protein</p>
+                        <p className="text-[10px] text-zinc-400">Protein</p>
                         <p className="mt-1 text-sm font-semibold text-white">
                           {ingredient.protein}g
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-[10px] text-zinc-500">Carbs</p>
+                        <p className="text-[10px] text-zinc-400">Carbs</p>
                         <p className="mt-1 text-sm font-semibold text-white">
                           {ingredient.carbs}g
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-[10px] text-zinc-500">Fat</p>
+                        <p className="text-[10px] text-zinc-400">Fat</p>
                         <p className="mt-1 text-sm font-semibold text-white">
                           {ingredient.fat}g
                         </p>
@@ -572,7 +594,7 @@ const filtered = useMemo(
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-zinc-400">
                 Ingredient details aren&apos;t available for this meal. Meals
 saved before ingredient tracking was enabled won&apos;t have
 individual ingredient information.
@@ -606,26 +628,18 @@ individual ingredient information.
 
       {/* Edit meal modal */}
       {editingEntry && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/75 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !isSaving) {
-              setEditingEntry(null);
-            }
-          }}
+        <Dialog
+          labelledBy="edit-meal-title"
+          locked={isSaving}
+          onClose={() => setEditingEntry(null)}
+          className="max-w-lg"
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-meal-title"
-            className="my-auto w-full max-w-lg rounded-2xl border border-white/10 bg-[#171b18] p-5 shadow-2xl sm:p-6"
-          >
             <div className="mb-5 flex items-center justify-between gap-3">
               <div>
                 <h2 id="edit-meal-title" className="text-lg font-semibold">
-                  Edit meal
+                  {editingEntry.id ? "Edit meal" : "Add meal"}
                 </h2>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   Update the meal details and nutrition estimates.
                 </p>
               </div>
@@ -734,7 +748,7 @@ individual ingredient information.
                   <legend className="text-xs font-medium text-zinc-400">
                     Ingredients
                   </legend>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-zinc-400">
                     Meal totals are calculated from these ingredients.
                   </p>
 
@@ -758,7 +772,7 @@ individual ingredient information.
                               )
                             }
                             aria-label={`Remove ${ingredient.name}`}
-                            className="shrink-0 text-zinc-500 hover:text-red-300"
+                            className="shrink-0 text-zinc-400 hover:text-red-300"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -775,7 +789,7 @@ individual ingredient information.
                           ).map(([field, label]) => (
                             <label
                               key={field}
-                              className="text-[10px] text-zinc-500"
+                              className="text-[10px] text-zinc-400"
                             >
                               {label}
                               <input
@@ -826,19 +840,22 @@ individual ingredient information.
                 </PrimaryButton>
               </div>
             </form>
-          </div>
-        </div>
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-red-300">
+                {error}
+              </p>
+            )}
+        </Dialog>
       )}
 
       {/* Delete confirmation */}
       {confirmId && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-title"
-            className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#171b18] p-5 shadow-2xl"
-          >
+        <Dialog
+          labelledBy="delete-title"
+          locked={isDeleting}
+          onClose={() => setConfirmId(null)}
+          className="max-w-sm"
+        >
             <h2 id="delete-title" className="text-lg font-semibold">
               Remove this meal?
             </h2>
@@ -866,8 +883,7 @@ individual ingredient information.
                 {isDeleting ? "Removing..." : "Remove"}
               </button>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

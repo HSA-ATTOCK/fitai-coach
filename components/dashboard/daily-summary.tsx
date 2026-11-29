@@ -36,13 +36,13 @@ function Metric({
   return (
     <div className="rounded-xl border border-white/5 bg-[#0c0f0d] p-3">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-zinc-500">{label}</span>
+        <span className="text-xs text-zinc-400">{label}</span>
         <Icon size={16} className="text-lime-300" />
       </div>
 
       <p className="mt-2 text-xl font-bold tracking-tight">
         {Math.round(value).toLocaleString()}
-        <span className="ml-1 text-xs font-normal text-zinc-500">
+        <span className="ml-1 text-xs font-normal text-zinc-400">
           {unit}
         </span>
       </p>
@@ -55,7 +55,7 @@ function Metric({
               style={{ width: `${pct}%` }}
             />
           </div>
-          <p className="mt-1 text-[11px] text-zinc-500">
+          <p className="mt-1 text-[11px] text-zinc-400">
             Target {target.toLocaleString()} {unit}
           </p>
         </>
@@ -270,7 +270,7 @@ export function DailySummary() {
     <Card className="p-4 sm:p-5">
       <SectionTitle
         title="Today's snapshot"
-        subtitle="Your actual daily totals from Supabase"
+        subtitle="Your totals so far today"
       />
 
       <div className="grid grid-cols-2 gap-3">
@@ -326,7 +326,8 @@ export function DailySummary() {
       <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-4 text-sm">
         <span className="flex items-center gap-2 text-zinc-400">
           <Utensils size={15} />
-          {snapshot.mealCount} meals logged today
+          {snapshot.mealCount} {snapshot.mealCount === 1 ? "meal" : "meals"} logged
+          today
         </span>
 
         <Link
@@ -337,7 +338,7 @@ export function DailySummary() {
         </Link>
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-zinc-600">
+      <p className="mt-3 text-[11px] leading-relaxed text-zinc-400">
         Nutrition values are based on the meal information saved to your account.
       </p>
     </Card>

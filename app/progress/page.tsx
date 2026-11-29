@@ -29,7 +29,6 @@ import {
   ReferenceLine,
 } from "recharts";
 
-// import { AppShell } from "@/components/layout/app-shell";
 import { onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
 import { createClient } from "@/lib/supabase/client";
@@ -113,14 +112,16 @@ function MetricCard({
         {unit && <span className="text-sm text-lime-300">{unit}</span>}
       </div>
 
-      <p className="mt-3 text-xs leading-5 text-zinc-500">{detail}</p>
+      <p className="mt-3 text-xs leading-5 text-zinc-400">{detail}</p>
 
-      <div className="mt-5 h-1 overflow-hidden rounded-full bg-zinc-800">
-        <div
-          className="h-full rounded-full bg-lime-300/70 transition-all"
-          style={{ width: `${progressWidth}%` }}
-        />
-      </div>
+      {progress !== undefined && (
+        <div className="mt-5 h-1 overflow-hidden rounded-full bg-zinc-800">
+          <div
+            className="h-full rounded-full bg-lime-300/70 transition-all"
+            style={{ width: `${progressWidth}%` }}
+          />
+        </div>
+      )}
     </section>
   );
 }
@@ -162,6 +163,12 @@ useEffect(() => {
         throw new Error("You must be logged in to view your progress.");
       }
 
+      // Only the longest range is needed, and the API caps rows per request.
+      const since = new Date();
+      since.setHours(0, 0, 0, 0);
+      since.setDate(since.getDate() - 89);
+      const sinceISO = since.toISOString();
+
       const [
         profileResult,
         weightsResult,
@@ -180,7 +187,8 @@ useEffect(() => {
           .from("weight_logs")
           .select("id, weight_kg, logged_at")
           .eq("user_id", user.id)
-          .order("logged_at", { ascending: true }),
+          .order("logged_at", { ascending: false })
+          .limit(1000),
 
         supabase
           .from("meals")
@@ -188,12 +196,14 @@ useEffect(() => {
             "id, calories, protein_g, carbs_g, fat_g, logged_at"
           )
           .eq("user_id", user.id)
-          .order("logged_at", { ascending: true }),
+          .gte("logged_at", sinceISO)
+          .order("logged_at", { ascending: false }),
 
         supabase
           .from("activities")
           .select("id, activity_type, duration_minutes, logged_at")
           .eq("user_id", user.id)
+          .gte("logged_at", sinceISO)
           .order("logged_at", { ascending: false }),
       ]);
 
@@ -327,16 +337,6 @@ useEffect(() => {
       ),
   [weightEntries, inRange],
 );
-// console.table(
-//   weightEntries.map((entry) => ({
-//     id: entry.id,
-//     weightKg: entry.weightKg,
-//     dateStored: entry.date,
-//     dateParsed: new Date(entry.date).toLocaleString(),
-//     includedIn7Days: inRange(entry.date),
-//   })),
-// );
-
 const filteredFood = useMemo(
   () => foodEntries.filter((entry) => inRange(entry.date)),
   [foodEntries, inRange],
@@ -473,10 +473,8 @@ const weightChart = useMemo(() => {
     ? Math.round(totalProtein / loggedDays)
     : 0;
 
-  const latestWeight =
-  filteredWeights.length > 0
-    ? filteredWeights[filteredWeights.length - 1].weightKg
-    : profile.weightKg;
+  // Entries are loaded newest first.
+  const latestWeight = weightEntries[0]?.weightKg ?? profile.weightKg;
 
 const firstWeight = filteredWeights[0]?.weightKg;
 
@@ -598,7 +596,7 @@ const weightChange =
           <div className="flex flex-wrap gap-2 rounded-xl border border-white/5 bg-[#111512] p-1">
             {(
   [
-    { days: 1, label: "DAILY" },
+    { days: 1, label: "TODAY" },
     { days: 7, label: "7 DAYS" },
     { days: 30, label: "30 DAYS" },
     { days: 90, label: "90 DAYS" },
@@ -645,10 +643,11 @@ const weightChange =
             unit="kcal/day"
             detail={
               loggedDays
-                ? `${loggedDays} days with food records · goal ${goals.dailyCalories.toLocaleString()} kcal`
+                ? `${loggedDays} ${loggedDays === 1 ? "day" : "days"} with food records · goal ${goals.dailyCalories.toLocaleString()} kcal`
                 : "No food records in this period"
             }
             icon={Flame}
+            progress={(averageCalories / goals.dailyCalories) * 100}
           />
           <MetricCard
             label="Average protein"
@@ -664,6 +663,7 @@ const weightChange =
                 : "No food records in this period"
             }
             icon={Utensils}
+            progress={(averageProtein / goals.dailyProtein) * 100}
           />
           <MetricCard
             label="Recorded activity"
@@ -678,13 +678,10 @@ const weightChange =
           <section className="rounded-2xl border border-white/5 bg-[#111512] p-4 sm:p-6 xl:col-span-8">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">
-                  Telemetry 01
-                </p>
                 <h2 className="mt-1 text-lg font-bold text-white">
                   Weight trajectory
                 </h2>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   {filteredWeights.length} recorded weight entries in this period
 {weightChart.length > filteredWeights.length
   ? " · Previous entry included for context"
@@ -760,11 +757,11 @@ const weightChange =
               </div>
             ) : (
               <div className="flex h-[280px] flex-col items-center justify-center text-center">
-                <Weight size={28} className="mb-3 text-zinc-600" />
+                <Weight size={28} className="mb-3 text-zinc-400" />
                 <p className="font-semibold text-zinc-300">
   Not enough weight records yet
 </p>
-<p className="mt-1 max-w-sm text-sm text-zinc-500">
+<p className="mt-1 max-w-sm text-sm text-zinc-400">
   Add at least two weight records to see your weight trajectory.
   Your previous record will be included for comparison when available.
 </p>
@@ -779,7 +776,7 @@ const weightChange =
 
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/5 pt-4 sm:grid-cols-3">
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+                <p className="text-[10px] uppercase tracking-wider text-zinc-400">
                   Latest recorded
                 </p>
                 <p className="mt-1 text-lg font-bold text-white">
@@ -787,7 +784,7 @@ const weightChange =
                 </p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+                <p className="text-[10px] uppercase tracking-wider text-zinc-400">
                   Target weight
                 </p>
                 <p className="mt-1 text-lg font-bold text-lime-300">
@@ -797,7 +794,7 @@ const weightChange =
                 </p>
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+                <p className="text-[10px] uppercase tracking-wider text-zinc-400">
                   Weight change
                 </p>
                 <p className="mt-1 flex items-center gap-1 text-lg font-bold text-white">
@@ -818,13 +815,10 @@ const weightChange =
 
           <section className="rounded-2xl border border-white/5 bg-[#111512] p-4 sm:p-6 xl:col-span-4">
             <div className="mb-5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">
-                Telemetry 02
-              </p>
               <h2 className="mt-1 text-lg font-bold text-white">
                 Macro distribution
               </h2>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-zinc-400">
                 Total nutrients from logged meals
               </p>
             </div>
@@ -855,10 +849,10 @@ const weightChange =
                   })}
                 </div>
                 <div className="rounded-xl bg-[#0b0e0c] p-4">
-                  <p className="text-xs text-zinc-500">Average calories</p>
+                  <p className="text-xs text-zinc-400">Average calories</p>
                   <p className="mt-1 text-2xl font-bold text-white">
                     {averageCalories.toLocaleString()}
-                    <span className="ml-2 text-xs font-normal text-zinc-500">
+                    <span className="ml-2 text-xs font-normal text-zinc-400">
                       kcal / logged day
                     </span>
                   </p>
@@ -866,15 +860,15 @@ const weightChange =
               </>
             ) : (
               <div className="flex min-h-[200px] flex-col items-center justify-center text-center">
-                <Utensils size={28} className="mb-3 text-zinc-600" />
+                <Utensils size={28} className="mb-3 text-zinc-400" />
                 <p className="font-semibold text-zinc-300">No nutrition data</p>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-zinc-400">
                   Food entries will appear here when recorded.
                 </p>
               </div>
             )}
 
-            <p className="mt-4 text-xs leading-5 text-zinc-500">
+            <p className="mt-4 text-xs leading-5 text-zinc-400">
               Macro percentages are based on recorded grams, not calorie
               percentages.
             </p>
@@ -884,13 +878,10 @@ const weightChange =
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <section className="rounded-2xl border border-white/5 bg-[#111512] p-4 sm:p-6 xl:col-span-7">
             <div className="mb-5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">
-                Telemetry 03
-              </p>
               <h2 className="mt-1 text-lg font-bold text-white">
                 Daily calorie intake
               </h2>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-zinc-400">
                 Recorded food totals compared with your daily goal
               </p>
             </div>
@@ -948,12 +939,12 @@ const weightChange =
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="flex h-[280px] items-center justify-center text-sm text-zinc-500">
+              <div className="flex h-[280px] items-center justify-center text-sm text-zinc-400">
                 No food records in this period.
               </div>
             )}
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-500">
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-400">
               <span className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-sm bg-lime-300" />
                 Recorded calories
@@ -967,13 +958,10 @@ const weightChange =
 
           <section className="rounded-2xl border border-white/5 bg-[#111512] p-4 sm:p-6 xl:col-span-5">
             <div className="mb-5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">
-                Telemetry 04
-              </p>
               <h2 className="mt-1 text-lg font-bold text-white">
                 Training activity
               </h2>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-zinc-400">
                 Recorded exercise sessions in the selected period
               </p>
             </div>
@@ -989,7 +977,7 @@ const weightChange =
                       <p className="text-2xl font-bold text-white">
                         {totalActivityMinutes} min
                       </p>
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-xs text-zinc-400">
                         Total recorded training time
                       </p>
                     </div>
@@ -1019,7 +1007,7 @@ const weightChange =
                             <p className="truncate text-sm font-medium text-white">
                               {entry.name}
                             </p>
-                            <p className="mt-1 text-xs text-zinc-500">
+                            <p className="mt-1 text-xs text-zinc-400">
                               {shortDate(entry.date)}
                             </p>
                           </div>
@@ -1033,11 +1021,11 @@ const weightChange =
               </>
             ) : (
               <div className="flex min-h-[200px] flex-col items-center justify-center text-center">
-                <CalendarDays size={28} className="mb-3 text-zinc-600" />
+                <CalendarDays size={28} className="mb-3 text-zinc-400" />
                 <p className="font-semibold text-zinc-300">
                   No activity recorded
                 </p>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-zinc-400">
                   Logged workouts will appear here.
                 </p>
               </div>
@@ -1051,7 +1039,7 @@ const weightChange =
               <Table2 size={20} className="text-lime-300" />
               <div>
                 <h2 className="font-bold text-white">Recorded data table</h2>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   An accessible view of your recorded nutrition, weight, and workouts.
                 </p>
               </div>
@@ -1074,7 +1062,7 @@ const weightChange =
             <div className="overflow-x-auto border-t border-white/5">
               {tableRows.length > 0 ? (
                 <table className="w-full min-w-[650px] text-left text-sm">
-                  <thead className="bg-[#0b0e0c] text-[10px] uppercase tracking-wider text-zinc-500">
+                  <thead className="bg-[#0b0e0c] text-[10px] uppercase tracking-wider text-zinc-400">
                     <tr>
                       <th className="px-4 py-3 font-semibold">Date</th>
                       <th className="px-4 py-3 font-semibold">Weight</th>
@@ -1112,7 +1100,7 @@ const weightChange =
                   </tbody>
                 </table>
               ) : (
-                <p className="p-6 text-sm text-zinc-500">
+                <p className="p-6 text-sm text-zinc-400">
                   No fitness records are available for this period.
                 </p>
               )}
@@ -1120,7 +1108,7 @@ const weightChange =
           )}
         </section>
 
-        <p className="flex items-start gap-2 pb-2 text-xs leading-5 text-zinc-500">
+        <p className="flex items-start gap-2 pb-2 text-xs leading-5 text-zinc-400">
           <Info size={15} className="mt-0.5 shrink-0" />
           These charts summarize your recorded fitness data and are not medical advice.
 Missing records are not estimates of actual intake or activity.

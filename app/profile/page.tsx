@@ -5,6 +5,9 @@ import {
   Activity,
   Check,
   Info,
+  MoveHorizontal,
+  TrendingDown,
+  TrendingUp,
   RotateCcw,
   Save,
   Target,
@@ -71,28 +74,28 @@ const goalOptions: {
   title: string;
   description: string;
   badge: string;
-  symbol: string;
+  icon: typeof Target;
 }[] = [
   {
     value: "lose",
     title: "Lose fat",
     description: "Focus on gradual weight loss while maintaining healthy habits.",
     badge: "WEIGHT LOSS",
-    symbol: "↘",
+    icon: TrendingDown,
   },
   {
     value: "maintain",
     title: "Maintain",
     description: "Keep your weight steady and build consistent fitness habits.",
     badge: "MAINTENANCE",
-    symbol: "↔",
+    icon: MoveHorizontal,
   },
   {
     value: "gain",
     title: "Build muscle",
     description: "Support muscle growth with training and suitable nutrition.",
     badge: "MUSCLE GAIN",
-    symbol: "↗",
+    icon: TrendingUp,
   },
 ];
 
@@ -137,7 +140,7 @@ function Field({
           className="min-w-0 w-full bg-transparent py-3 text-sm text-white outline-none"
         />
         {suffix && (
-          <span className="shrink-0 pl-2 text-xs text-zinc-500">{suffix}</span>
+          <span className="shrink-0 pl-2 text-xs text-zinc-400">{suffix}</span>
         )}
       </div>
     </div>
@@ -640,7 +643,7 @@ export default function ProfileGoalsPage() {
                 </div>
                 <div>
                   <h2 className="font-bold text-white">Personal profile</h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     Your basic information
                   </p>
                 </div>
@@ -702,7 +705,7 @@ export default function ProfileGoalsPage() {
                     <p className="text-sm font-semibold text-white">
                       Measurement units
                     </p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs text-zinc-400">
                       Change weight and height units
                     </p>
                   </div>
@@ -743,7 +746,7 @@ export default function ProfileGoalsPage() {
                 </div>
                 <div>
                   <h2 className="font-bold text-white">Biometrics</h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     Your current and target measurements
                   </p>
                 </div>
@@ -800,14 +803,14 @@ export default function ProfileGoalsPage() {
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-zinc-500">Current</p>
+                    <p className="text-xs text-zinc-400">Current</p>
                     <p className="mt-1 text-lg font-bold text-white">
                       {Number(currentWeight || 0).toFixed(1)}{" "}
                       {unit === "metric" ? "kg" : "lb"}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-zinc-500">Target</p>
+                    <p className="text-xs text-zinc-400">Target</p>
                     <p className="mt-1 text-lg font-bold text-lime-300">
                       {Number(targetWeight || 0).toFixed(1)}{" "}
                       {unit === "metric" ? "kg" : "lb"}
@@ -824,7 +827,7 @@ export default function ProfileGoalsPage() {
                 </div>
                 <div>
                   <h2 className="font-bold text-white">Dietary preference</h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     Your saved dietary preference
                   </p>
                 </div>
@@ -864,7 +867,7 @@ export default function ProfileGoalsPage() {
                 </div>
                 <div>
                   <h2 className="font-bold text-white">Primary fitness goal</h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     Choose the direction of your fitness plan
                   </p>
                 </div>
@@ -892,10 +895,10 @@ export default function ProfileGoalsPage() {
                       <div className="flex items-center justify-between">
                         <span
                           className={`text-2xl font-bold ${
-                            active ? "text-lime-300" : "text-zinc-500"
+                            active ? "text-lime-300" : "text-zinc-400"
                           }`}
                         >
-                          {option.symbol}
+                          <option.icon size={20} aria-hidden="true" />
                         </span>
                         <span
                           className={`flex h-5 w-5 items-center justify-center rounded-full border ${
@@ -915,7 +918,7 @@ export default function ProfileGoalsPage() {
                       </span>
                       <span
                         className={`mt-4 text-[9px] font-bold tracking-wider ${
-                          active ? "text-lime-300" : "text-zinc-500"
+                          active ? "text-lime-300" : "text-zinc-400"
                         }`}
                       >
                         {option.badge}
@@ -935,7 +938,7 @@ export default function ProfileGoalsPage() {
                   <h2 className="font-bold text-white">
                     Daily nutrition targets
                   </h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     Set your calorie and protein goals
                   </p>
                 </div>
@@ -967,7 +970,7 @@ export default function ProfileGoalsPage() {
                     }}
                     className="w-full cursor-pointer accent-lime-300"
                   />
-                  <div className="mt-2 flex justify-between text-[10px] text-zinc-500">
+                  <div className="mt-2 flex justify-between text-[10px] text-zinc-400">
                     <span>1,000 kcal</span>
                     <span>4,500 kcal</span>
                   </div>
@@ -1013,7 +1016,7 @@ export default function ProfileGoalsPage() {
                     }}
                     className="w-full cursor-pointer accent-lime-300"
                   />
-                  <div className="mt-2 flex justify-between text-[10px] text-zinc-500">
+                  <div className="mt-2 flex justify-between text-[10px] text-zinc-400">
                     <span>25 g</span>
                     <span>300 g</span>
                   </div>
@@ -1044,7 +1047,7 @@ export default function ProfileGoalsPage() {
                   <h2 className="font-bold text-white">
                     Macro planning preview
                   </h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     Adjust these sample targets to preview your macro split
                   </p>
                 </div>
@@ -1118,7 +1121,7 @@ export default function ProfileGoalsPage() {
                 <div className="rounded-xl bg-[#0b0e0c] p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-xs text-zinc-400">
                         Preview of macro calories
                       </p>
                       <p className="mt-1 text-xl font-bold text-white">
@@ -1126,7 +1129,7 @@ export default function ProfileGoalsPage() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-xs text-zinc-400">
                         Daily calorie goal
                       </p>
                       <p className="mt-1 text-xl font-bold text-lime-300">
@@ -1134,7 +1137,7 @@ export default function ProfileGoalsPage() {
                       </p>
                     </div>
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-zinc-500">
+                  <p className="mt-3 text-xs leading-5 text-zinc-400">
                     Macro preview uses 4 kcal/g for protein and carbohydrates
                     and 9 kcal/g for fat. Macro targets are saved with your profile. Their calorie total may differ from your daily calorie target.
                   </p>
@@ -1149,7 +1152,7 @@ export default function ProfileGoalsPage() {
                 </div>
                 <div>
                   <h2 className="font-bold text-white">Hydration preview</h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     Your daily water target
                   </p>
                 </div>
@@ -1169,7 +1172,7 @@ export default function ProfileGoalsPage() {
                   step={250}
                   suffix="mL"
                 />
-                <p className="mt-2 text-xs text-zinc-500">
+                <p className="mt-2 text-xs text-zinc-400">
                   This target is saved to your account as your daily hydration goal.
                 </p>
               </div>

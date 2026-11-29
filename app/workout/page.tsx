@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 
+import { Dialog } from "@/components/ui/dialog";
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
 import { ExerciseLibrary } from "@/components/workout/exercise-library";
 import { NumberField } from "@/components/workout/number-field";
@@ -337,7 +338,7 @@ function LiveWorkout({
               }}
             />
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-zinc-400">
             {totals.completed} of {totals.sets} sets ·{" "}
             {totals.volume.toLocaleString()} kg lifted
           </p>
@@ -392,14 +393,14 @@ function LiveWorkout({
                       className="h-full"
                     />
                   ) : (
-                    <Dumbbell size={20} className="text-zinc-500" />
+                    <Dumbbell size={20} className="text-zinc-400" />
                   )}
                 </span>
                 <span className="mt-1 block truncate text-[11px] font-semibold text-white">
                   {exercise.exercise_name}
                 </span>
                 <span
-                  className={`text-[10px] ${done === exercise.sets.length ? "text-lime-300" : "text-zinc-500"}`}
+                  className={`text-[10px] ${done === exercise.sets.length ? "text-lime-300" : "text-zinc-400"}`}
                 >
                   {done}/{exercise.sets.length} sets
                 </span>
@@ -434,7 +435,7 @@ function LiveWorkout({
                 />
               ) : (
                 <div className="flex h-44 items-center justify-center">
-                  <Dumbbell size={40} className="text-zinc-600" />
+                  <Dumbbell size={40} className="text-zinc-400" />
                 </div>
               )}
             </div>
@@ -468,14 +469,14 @@ function LiveWorkout({
                     removeExercise(current.id);
                   }
                 }}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:text-red-300"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:text-red-300"
               >
                 <Trash2 size={16} />
               </button>
             </div>
 
             {last && (
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-zinc-400">
                 Last time:{" "}
                 {last
                   .map((set) => describeSet(current.exercise_name, set))
@@ -505,7 +506,7 @@ function LiveWorkout({
               </button>
             )}
 
-            <div className="mt-4 grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+            <div className="mt-4 grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               <span>Set</span>
               <span className="text-center">Weight (kg)</span>
               <span className="text-center">{timed ? "Seconds" : "Reps"}</span>
@@ -565,7 +566,7 @@ function LiveWorkout({
                       className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${
                         set.completed
                           ? "bg-lime-300 text-zinc-950"
-                          : "border border-white/15 text-zinc-500 hover:border-lime-300 hover:text-lime-300"
+                          : "border border-white/15 text-zinc-400 hover:border-lime-300 hover:text-lime-300"
                       }`}
                     >
                       <Check size={18} />
@@ -606,7 +607,7 @@ function LiveWorkout({
                           sets: exercise.sets.slice(0, -1),
                         }))
                       }
-                      className="min-h-10 text-xs font-bold text-zinc-500 hover:text-white"
+                      className="min-h-10 text-xs font-bold text-zinc-400 hover:text-white"
                     >
                       Remove last
                     </button>
@@ -614,7 +615,7 @@ function LiveWorkout({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-zinc-500">Rest (sec)</span>
+                <span className="text-xs text-zinc-400">Rest (sec)</span>
                 <div className="w-32">
                   <NumberField
                     label="Rest seconds"
@@ -683,13 +684,11 @@ function LiveWorkout({
       )}
 
       {picking && (
-        <div className="fixed inset-0 z-[80] overflow-y-auto bg-black/80 p-3 sm:p-6">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="picker-title"
-            className="mx-auto max-w-5xl rounded-2xl border border-white/10 bg-[#111512] p-4 sm:p-6"
-          >
+        <Dialog
+          labelledBy="picker-title"
+          onClose={() => setPicking(false)}
+          className="max-w-5xl"
+        >
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="picker-title" className="text-lg font-bold text-white">
                 Add exercises
@@ -708,8 +707,7 @@ function LiveWorkout({
               selected={names}
               onPick={addExercise}
             />
-          </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );
@@ -766,7 +764,7 @@ function FinishedWorkout({
             key={label}
             className="rounded-2xl border border-white/[0.07] bg-[#111512] p-4"
           >
-            <dt className="text-[10px] uppercase tracking-wider text-zinc-500">
+            <dt className="text-[10px] uppercase tracking-wider text-zinc-400">
               {label}
             </dt>
             <dd className="mt-2 text-2xl font-bold text-lime-300">{value}</dd>
@@ -835,7 +833,7 @@ export default function WorkoutPage() {
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-      <Dumbbell size={36} className="text-zinc-600" />
+      <Dumbbell size={36} className="text-zinc-400" />
       <p className="mt-4 text-sm text-zinc-400">
         {userId === undefined
           ? "Loading your workout..."

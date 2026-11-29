@@ -166,14 +166,13 @@ const [inputPlaceholder, setInputPlaceholder] = useState(
 );
   const [pending, setPending] = useState<ProposedAction | null>(null);
   const [error, setError] = useState("");
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "end",
-    });
+    // Scroll only the conversation, not the page around it.
+    const list = listRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages.length, busy, pending]);
 
   
@@ -572,9 +571,9 @@ else if (pending.kind === "workout") {
             <h2 className="truncate text-sm font-semibold text-white sm:text-base">
               FitAI Assistant
             </h2>
-            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
               <span className="h-1.5 w-1.5 rounded-full bg-lime-300/80" />
-              Meal logging connected
+              Nothing is saved until you confirm
             </p>
           </div>
         </div>
@@ -583,7 +582,7 @@ else if (pending.kind === "workout") {
 
       {/* Quick prompts */}
       <div className="border-b border-white/[0.06] px-4 py-3.5 sm:px-5">
-        <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+        <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
           Quick actions
         </p>
 
@@ -610,6 +609,7 @@ else if (pending.kind === "workout") {
 
       {/* Messages */}
       <div
+        ref={listRef}
         className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5 sm:px-5"
         aria-live="polite"
         aria-relevant="additions text"
@@ -624,12 +624,12 @@ else if (pending.kind === "workout") {
               Let&apos;s work on your goals
             </h3>
 
-            <p className="mt-2 max-w-xs text-sm leading-6 text-zinc-500">
+            <p className="mt-2 max-w-xs text-sm leading-6 text-zinc-400">
               Tell me what you ate, how much water you drank, your weight,
               or what activity you completed.
             </p>
 
-            <p className="mt-4 text-xs text-zinc-600">
+            <p className="mt-4 text-xs text-zinc-400">
               Choose a quick action above or type your first message below.
             </p>
           </div>
@@ -672,7 +672,7 @@ else if (pending.kind === "workout") {
 
                 <time
                   className={`mt-2 block text-[10px] ${
-                    isAssistant ? "text-zinc-600" : "text-zinc-700"
+                    isAssistant ? "text-zinc-400" : "text-zinc-700"
                   }`}
                 >
                   {new Date(message.createdAt).toLocaleTimeString([], {
@@ -709,7 +709,7 @@ else if (pending.kind === "workout") {
                 <h3 className="text-sm font-semibold text-white">
                   Review your entry
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-zinc-500">
+                <p className="mt-1 text-xs leading-5 text-zinc-400">
                   Check the details before saving your entry.
                 </p>
               </div>
@@ -722,14 +722,14 @@ else if (pending.kind === "workout") {
       {pending.entry.name}
     </p>
 
-    <p className="mt-1 text-xs text-zinc-500">
+    <p className="mt-1 text-xs text-zinc-400">
       Edit ingredient details and the meal totals will update automatically.
     </p>
 
     <div className="mt-4 space-y-3">
       {(pending.entry.ingredients ?? []).map((ingredient, index) => (
         <div
-          key={`${ingredient.name}-${index}`}
+          key={index}
           className="rounded-xl border border-white/[0.07] bg-[#151916] p-3"
         >
           <p className="mb-2 text-xs font-semibold text-lime-300">
@@ -797,21 +797,21 @@ else if (pending.kind === "workout") {
 
       <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
         <div>
-          <p className="text-zinc-500">Protein</p>
+          <p className="text-zinc-400">Protein</p>
           <p className="font-semibold text-white">
             {pending.entry.protein} g
           </p>
         </div>
 
         <div>
-          <p className="text-zinc-500">Carbs</p>
+          <p className="text-zinc-400">Carbs</p>
           <p className="font-semibold text-white">
             {pending.entry.carbs} g
           </p>
         </div>
 
         <div>
-          <p className="text-zinc-500">Fat</p>
+          <p className="text-zinc-400">Fat</p>
           <p className="font-semibold text-white">
             {pending.entry.fat} g
           </p>
@@ -819,7 +819,7 @@ else if (pending.kind === "workout") {
       </div>
     </div>
 
-    <p className="mt-2 text-[10px] leading-4 text-zinc-500">
+    <p className="mt-2 text-[10px] leading-4 text-zinc-400">
       Nutrition values are estimates. Review and adjust them before saving.
     </p>
   </>
@@ -849,21 +849,21 @@ else if (pending.kind === "workout") {
 
           <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
             <div>
-              <p className="text-zinc-500">Sets</p>
+              <p className="text-zinc-400">Sets</p>
               <p className="font-semibold text-white">
                 {exercise.sets}
               </p>
             </div>
 
             <div>
-              <p className="text-zinc-500">Reps</p>
+              <p className="text-zinc-400">Reps</p>
               <p className="font-semibold text-white">
                 {exercise.reps}
               </p>
             </div>
 
             <div>
-              <p className="text-zinc-500">Weight</p>
+              <p className="text-zinc-400">Weight</p>
               <p className="font-semibold text-white">
                 {exercise.weightKg} kg
               </p>
@@ -871,7 +871,7 @@ else if (pending.kind === "workout") {
           </div>
 
           {exercise.notes && (
-            <p className="mt-2 text-xs text-zinc-500">
+            <p className="mt-2 text-xs text-zinc-400">
               {exercise.notes}
             </p>
           )}
@@ -884,7 +884,7 @@ else if (pending.kind === "workout") {
 
               {pending.kind === "weight" && (
                 <>
-                  <p className="text-xs text-zinc-500">Body weight</p>
+                  <p className="text-xs text-zinc-400">Body weight</p>
                   <p className="mt-1 text-xl font-semibold text-white">
                     {pending.entry.weightKg.toFixed(1)}{" "}
                     <span className="text-sm font-normal text-zinc-400">
@@ -907,7 +907,7 @@ else if (pending.kind === "workout") {
 
               {pending.kind === "water" && (
                 <>
-                  <p className="text-xs text-zinc-500">Water intake</p>
+                  <p className="text-xs text-zinc-400">Water intake</p>
                   <p className="mt-1 text-xl font-semibold text-white">
                     {pending.entry.milliliters}{" "}
                     <span className="text-sm font-normal text-zinc-400">
@@ -973,7 +973,6 @@ else if (pending.kind === "workout") {
           </div>
         )}
 
-        <div ref={bottomRef} />
       </div>
 
       {/* Message composer */}
@@ -991,6 +990,7 @@ else if (pending.kind === "workout") {
               ref={textareaRef}
               id="chat-message"
               value={input}
+              maxLength={1900}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={keyDown}
               rows={1}
@@ -1012,11 +1012,11 @@ else if (pending.kind === "workout") {
           </div>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-zinc-600">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-zinc-400">
           <span>Enter to send · Shift + Enter for a new line</span>
           <span className="inline-flex items-center gap-1">
             <span className="h-1.5 w-1.5 rounded-full bg-lime-300/70" />
-            Meals save to your account
+            AI estimates can be wrong
           </span>
         </div>
       </form>

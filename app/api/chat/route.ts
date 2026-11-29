@@ -3,7 +3,11 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 
+import { createRateLimiter } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+
+const checkMinute = createRateLimiter(15, 60 * 1000);
+const checkDay = createRateLimiter(200, 24 * 60 * 60 * 1000);
 
 const requestSchema = z.object({
   messages: z
@@ -148,6 +152,22 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Please log in before using the AI assistant." },
         { status: 401 },
+      );
+    }
+
+    const limit = [checkMinute, checkDay]
+      .map((check) => check(user.id))
+      .find((result) => !result.ok);
+
+    if (limit) {
+      return NextResponse.json(
+        { error: "You're sending messages too quickly. Please try again later." },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(Math.ceil(limit.retryAfterMs / 1000)),
+          },
+        },
       );
     }
 
@@ -337,6 +357,7 @@ Keep responses friendly, concise and easy to understand.
         responseMimeType: "application/json",
         responseSchema,
         temperature: 0.2,
+        httpOptions: { timeout: 30000 },
       },
     });
 

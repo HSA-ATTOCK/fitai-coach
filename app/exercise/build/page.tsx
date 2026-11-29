@@ -161,7 +161,7 @@ function Builder({
 
   const disabled = !ready || !userId || items.length === 0 || saving;
   const iconButton =
-    "flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 hover:text-white disabled:opacity-25";
+    "flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 hover:text-white disabled:opacity-25";
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -211,7 +211,7 @@ function Builder({
 
         <div className="mt-4 space-y-3">
           {items.length === 0 && (
-            <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-500">
+            <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-400">
               {ready ? "Tap exercises to add them here." : "Loading plan..."}
             </p>
           )}
@@ -233,7 +233,7 @@ function Builder({
                         className="w-full"
                       />
                     ) : (
-                      <Dumbbell size={16} className="text-zinc-500" />
+                      <Dumbbell size={16} className="text-zinc-400" />
                     )}
                   </span>
                   <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white">
@@ -281,7 +281,7 @@ function Builder({
                     ] as const
                   ).map(([field, label, min, max, step]) => (
                     <div key={field}>
-                      <p className="mb-1 text-[10px] uppercase tracking-wider text-zinc-500">
+                      <p className="mb-1 text-[10px] uppercase tracking-wider text-zinc-400">
                         {label}
                       </p>
                       <NumberField
@@ -358,7 +358,7 @@ export default function BuildWorkoutPage() {
       </div>
 
       <Suspense
-        fallback={<p className="text-sm text-zinc-500">Loading exercises...</p>}
+        fallback={<p className="text-sm text-zinc-400">Loading exercises...</p>}
       >
         <BuildContent />
       </Suspense>
