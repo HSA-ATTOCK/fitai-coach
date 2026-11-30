@@ -56,6 +56,8 @@ export function Dialog({
         else onClose();
       }}
       onCancel={(event) => {
+        // Leaving a file picker inside the dialog also sends this event.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         if (!locked) onClose();
       }}

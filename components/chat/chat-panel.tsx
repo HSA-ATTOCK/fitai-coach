@@ -19,6 +19,7 @@ import {
   Check,
   X,
   LoaderCircle,
+  Camera,
   Utensils,
   Droplets,
   Scale,
@@ -28,6 +29,7 @@ import {
 import { useChat } from "@/lib/chat/chat-store";
 import type { ProposedAction } from "@/lib/chat/chat-types";
 import { readChatStream } from "@/lib/chat/stream";
+import { MealPhotoDialog } from "@/components/food/meal-photo";
 import { AiText } from "@/components/ui/ai-text";
 import { Card } from "@/components/ui/primitives";
 
@@ -172,6 +174,7 @@ const [inputPlaceholder, setInputPlaceholder] = useState(
 );
   const [pending, setPending] = useState<ProposedAction | null>(null);
   const [error, setError] = useState("");
+  const [photoOpen, setPhotoOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -609,7 +612,16 @@ else if (pending.kind === "workout") {
           Quick actions
         </p>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <button
+            type="button"
+            onClick={() => setPhotoOpen(true)}
+            disabled={busy || Boolean(pending)}
+            className="col-span-2 flex min-h-10 items-center justify-center gap-2 rounded-xl border border-lime-300/25 bg-lime-300/[0.07] px-2 py-2 text-xs font-medium text-lime-300 transition hover:bg-lime-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-1"
+          >
+            <Camera size={14} className="shrink-0" />
+            <span>Meal photo</span>
+          </button>
           {quickPrompts.map((prompt) => {
             const Icon = prompt.icon;
 
@@ -649,7 +661,8 @@ else if (pending.kind === "workout") {
 
             <p className="mt-2 max-w-xs text-sm leading-6 text-zinc-400">
               Tell me what you ate, how much water you drank, your weight,
-              or what activity you completed.
+              or what activity you completed. You can also log a meal from a
+              photo.
             </p>
 
             <p className="mt-4 text-xs text-zinc-400">
@@ -1057,6 +1070,20 @@ else if (pending.kind === "workout") {
           </span>
         </div>
       </form>
+
+      {photoOpen && (
+        <MealPhotoDialog
+          onClose={() => setPhotoOpen(false)}
+          onSaved={(name, calories) =>
+            addMessage({
+              id: `confirm-${crypto.randomUUID()}`,
+              role: "assistant",
+              content: `Successfully saved ${name} (${calories} kcal) from your photo. You can view it in Food History.`,
+              createdAt: new Date().toISOString(),
+            })
+          }
+        />
+      )}
     </Card>
   );
 }

@@ -18,6 +18,12 @@ export interface NutritionIngredient {
   protein: number;
   carbs: number;
   fat: number;
+  // Only meals from a photo have these. All in grams, sodium in milligrams.
+  grams?: number;
+  saturatedFat?: number;
+  fiber?: number;
+  sugar?: number;
+  sodium?: number;
 }
 
 export interface FoodEntry {

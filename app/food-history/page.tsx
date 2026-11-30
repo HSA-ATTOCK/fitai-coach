@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  Camera,
   Search,
   Trash2,
   Utensils,
@@ -14,9 +15,11 @@ import {
   Repeat2,
 } from "lucide-react";
 
+import { MealPhotoDialog } from "@/components/food/meal-photo";
 import { Dialog } from "@/components/ui/dialog";
 import { notifyDataUpdated, onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
+import { EXTRA_NUTRIENTS, sumExtras } from "@/lib/meal-photo";
 import { sumIngredients } from "@/lib/nutrition";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -71,6 +74,7 @@ const [dateRange, setDateRange] = useState<DateRange>(30);
 
 const today = useToday();
 
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
 const [editingEntry, setEditingEntry] = useState<FoodEntry | null>(null);
 const [expandedMealId, setExpandedMealId] = useState<string | null>(null);
@@ -341,7 +345,12 @@ const filtered = useMemo(
           </p>
         </div>
 
+        <div className="flex flex-wrap gap-2">
+        <PrimaryButton onClick={() => setPhotoOpen(true)}>
+          <Camera size={16} /> Meal photo
+        </PrimaryButton>
         <PrimaryButton
+          className="border border-white/10 bg-transparent! text-zinc-200! hover:border-lime-300/40"
           onClick={() =>
             setEditingEntry({
               id: "",
@@ -357,6 +366,7 @@ const filtered = useMemo(
         >
           <Plus size={16} /> Add meal
         </PrimaryButton>
+        </div>
       </div>
 
       {/* Nutrition totals */}
@@ -464,6 +474,7 @@ const filtered = useMemo(
   filtered.map((entry) => {
     const isExpanded = expandedMealId === entry.id;
     const ingredients = entry.ingredients ?? [];
+    const extras = sumExtras(ingredients);
 
     return (
       <div key={entry.id} className="space-y-2">
@@ -583,6 +594,7 @@ const filtered = useMemo(
 
                       <span className="text-xs text-zinc-400">
                         {ingredient.portion}
+                        {ingredient.grams ? ` · ${ingredient.grams} g` : ""}
                       </span>
                     </div>
 
@@ -614,9 +626,36 @@ const filtered = useMemo(
                           {ingredient.fat}g
                         </p>
                       </div>
+
+                      {EXTRA_NUTRIENTS.map(({ field, label, unit }) =>
+                        ingredient[field] === undefined ? null : (
+                          <div key={field}>
+                            <p className="text-[10px] text-zinc-400">{label}</p>
+                            <p className="mt-1 text-sm font-semibold text-white">
+                              {ingredient[field]}
+                              {unit}
+                            </p>
+                          </div>
+                        ),
+                      )}
                     </div>
                   </div>
                 ))}
+
+                {extras.length > 0 && (
+                  <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+                    Whole meal:
+                    {extras.map(({ field, label, unit, value }) => (
+                      <span key={field}>
+                        <strong className="text-white">
+                          {value.toLocaleString()}
+                          {unit}
+                        </strong>{" "}
+                        {label.toLowerCase()}
+                      </span>
+                    ))}
+                  </p>
+                )}
               </div>
             ) : (
               <p className="text-sm text-zinc-400">
@@ -650,6 +689,8 @@ individual ingredient information.
           )}
         </div>
       </Card>
+
+      {photoOpen && <MealPhotoDialog onClose={() => setPhotoOpen(false)} />}
 
       {/* Edit meal modal */}
       {editingEntry && (

@@ -22,7 +22,7 @@ row-level security that limits users to their own rows.
 | Table | Purpose |
 | --- | --- |
 | `profiles` | Profile and daily targets |
-| `meals` | Food log with ingredients |
+| `meals` | Food log with ingredients, as JSON |
 | `water_logs`, `weight_logs` | Water and weight |
 | `activities` | Activities and workout sessions |
 | `workout_exercises`, `workout_sets` | What was done in a workout |
@@ -53,5 +53,9 @@ them first.
   `lib/workout/exercises.ts` and `lib/workout/more-exercises.ts`.
 - The AI limit in `app/api/chat` (15 messages a minute, 200 a day per user) is
   counted per server instance.
+- Meal photos are made smaller in the browser, sent to Gemini through
+  `app/api/meal-photo` (6 a minute, 50 a day per user) and never stored. The
+  weight, fiber, sugar, sodium and saturated fat of each food are kept in the
+  `ingredients` column of `meals`.
 - Use npm 11 when changing dependencies: npm 9 removes `libc` fields from the
   lockfile.
