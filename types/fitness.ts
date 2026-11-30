@@ -80,6 +80,7 @@ export interface UserProfile {
   units: UnitSystem;
   dietaryPreference: string;
   activityLevel: string;
+  sexForCalorieEstimate: "male" | "female" | "prefer_not_to_say";
 }
 
 export interface FitnessGoals {

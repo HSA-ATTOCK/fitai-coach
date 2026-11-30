@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -21,9 +21,13 @@ import { ConsistencyCard } from "@/components/dashboard/consistency-card";
 import { QuickLog } from "@/components/dashboard/quick-log";
 import { DailySummary } from "@/components/dashboard/daily-summary";
 import { Card } from "@/components/ui/primitives";
+import FitnessOnboarding from "@/components/onboarding/fitness-onboarding";
 
 type DashboardProfile = {
   full_name: string | null;
+  age: number | null;
+  height_cm: number | null;
+  weight_kg: number | null;
   daily_calories: number | null;
   daily_protein: number | null;
   daily_carbs: number | null;
@@ -34,6 +38,11 @@ type DashboardProfile = {
 export default function DashboardPage() {
   const [profileName, setProfileName] = useState("there");
   const [loading, setLoading] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+const handleOnboardingComplete = useCallback(() => {
+  window.location.reload();
+}, []);
 
   const [goals, setGoals] = useState({
     dailyCalories: null as number | null,
@@ -43,72 +52,112 @@ export default function DashboardPage() {
     dailyWaterMl: null as number | null,
   });
 
-  useEffect(() => {
-    const supabase = createClient();
-    let active = true;
+  
+useEffect(() => {
+  const supabase = createClient();
+  let active = true;
 
-    async function loadDashboardProfile() {
-      try {
-        const {
-          data: { user },
-          error: userError,
-        } = await supabase.auth.getUser();
+  async function loadDashboardProfile() {
+    try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
 
-        if (userError) throw userError;
+      if (userError) throw userError;
 
-        if (!user) {
-          if (active) setLoading(false);
-          return;
-        }
+      if (!user) {
+        if (active) setLoading(false);
+        return;
+      }
 
-        const { data, error } = await supabase
-          .from("profiles")
-          .select(
-            "full_name, daily_calories, daily_protein, daily_carbs, daily_fat, daily_water_ml"
-          )
-          .eq("id", user.id)
+      const { data, error } = await supabase
+        .from("profiles")
+        .select(
+          "full_name, age, height_cm, weight_kg, daily_calories, daily_protein, daily_carbs, daily_fat, daily_water_ml"
+        )
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const { data: onboardingData, error: onboardingError } =
+        await supabase
+          .from("fitness_onboarding")
+          .select("status")
+          .eq("user_id", user.id)
           .maybeSingle();
 
-        if (error) throw error;
+      if (onboardingError) throw onboardingError;
 
-        if (!active) return;
+      if (!active) return;
 
-        const profile = data as DashboardProfile | null;
+      const profile = data as DashboardProfile | null;
 
-        const metadataName =
-          user.user_metadata?.full_name;
+      const metadataName = user.user_metadata?.full_name;
 
-        setProfileName(
-          profile?.full_name?.trim() ||
-            (typeof metadataName === "string"
-              ? metadataName.trim()
-              : "") ||
-            user.email?.split("@")[0] ||
-            "there"
-        );
+      setProfileName(
+        profile?.full_name?.trim() ||
+          (typeof metadataName === "string"
+            ? metadataName.trim()
+            : "") ||
+          user.email?.split("@")[0] ||
+          "there"
+      );
 
-        if (profile) {
-          setGoals({
-            dailyCalories: profile.daily_calories,
-            dailyProtein: profile.daily_protein,
-            dailyCarbs: profile.daily_carbs,
-            dailyFat: profile.daily_fat,
-            dailyWaterMl: profile.daily_water_ml,
-          });
-        }
-      } catch (error) {
-        console.error("Dashboard profile loading error:", error);
-      } finally {
-        if (active) setLoading(false);
+      if (profile) {
+        setGoals({
+          dailyCalories: profile.daily_calories,
+          dailyProtein: profile.daily_protein,
+          dailyCarbs: profile.daily_carbs,
+          dailyFat: profile.daily_fat,
+          dailyWaterMl: profile.daily_water_ml,
+        });
       }
+
+      const hasCompleteProfile =
+        profile !== null &&
+        Number(profile.age) >= 18 &&
+        Number(profile.height_cm) >= 100 &&
+        Number(profile.weight_kg) >= 30 &&
+        Number(profile.daily_calories) > 0;
+
+      if (onboardingData?.status === "completed") {
+        setShowOnboarding(false);
+      } else if (onboardingData?.status === "in_progress") {
+        setShowOnboarding(true);
+      } else {
+        setShowOnboarding(!hasCompleteProfile);
+      }
+    } catch (error) {
+      console.error("Dashboard profile loading error:", error);
+    } finally {
+      if (active) setLoading(false);
     }
+  }
 
-    loadDashboardProfile();
+  loadDashboardProfile();
 
-    return () => {
-      active = false;
-    };
-  }, []);
+  return () => {
+    active = false;
+  };
+}, []);
+
+if (loading) {
+  return (
+    <div className="flex min-h-[70vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-lime-400 border-t-transparent" />
+    </div>
+  );
+}
+
+if (showOnboarding) {
+  return (
+    <FitnessOnboarding
+      onComplete={handleOnboardingComplete}
+    />
+  );
+}
 
   const formatGoal = (value: number | null, unit: string) => {
     if (value === null || value === undefined) {

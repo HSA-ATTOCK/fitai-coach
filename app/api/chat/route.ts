@@ -203,7 +203,7 @@ export async function POST(request: Request) {
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      console.error("GEMINI_API_KEY is missing.");
+      console.error("AI assistant API key is missing.");
 
       return NextResponse.json(
         { error: "The AI assistant is not configured yet." },
@@ -362,7 +362,7 @@ Keep responses friendly, concise and easy to understand.
     });
 
     if (!result.text) {
-      throw new Error("Gemini returned an empty response.");
+      throw new Error("AI returned an empty response.");
     }
 
     let rawResponse: unknown;
@@ -370,13 +370,13 @@ Keep responses friendly, concise and easy to understand.
     try {
       rawResponse = JSON.parse(result.text);
     } catch {
-      throw new Error("Gemini returned invalid JSON.");
+      throw new Error("AI returned invalid JSON.");
     }
 
     const parsedResponse = geminiResponseSchema.safeParse(rawResponse);
 
     if (!parsedResponse.success) {
-      console.error("Invalid Gemini response:", parsedResponse.error);
+      console.error("Invalid AI response:", parsedResponse.error);
 
       return NextResponse.json(
         { error: "The AI returned an invalid response. Please try again." },
