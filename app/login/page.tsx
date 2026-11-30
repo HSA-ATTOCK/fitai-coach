@@ -2,7 +2,7 @@
 "use client";
 
 import { Suspense, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleButton } from "@/components/auth/google-button";
@@ -10,7 +10,6 @@ import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/client";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -46,8 +45,10 @@ function LoginForm() {
       return;
     }
 
-    router.push(safePath(searchParams.get("next"), "/dashboard"));
-    router.refresh();
+    // A full load: the router may remember redirects from the old login state.
+    window.location.assign(
+      safePath(searchParams.get("next"), "/dashboard"),
+    );
   }
 
   return (

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { ExportData } from "@/components/profile/export-data";
+import { TwoFactor } from "@/components/profile/two-factor";
 import { TargetCalculator } from "@/components/profile/target-calculator";
 import { setUnits } from "@/lib/hooks/use-units";
 import { createClient } from "@/lib/supabase/client";
@@ -1225,6 +1226,8 @@ export default function ProfileGoalsPage() {
                 </p>
               </div>
             </section>
+
+            <TwoFactor />
 
             <ExportData />
 

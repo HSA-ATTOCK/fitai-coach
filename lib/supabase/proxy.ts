@@ -1,5 +1,6 @@
 
 import { isSetupComplete } from "@/lib/onboarding";
+import { hasSecondFactor } from "@/lib/supabase/mfa";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -77,6 +78,18 @@ export async function updateSession(request: NextRequest) {
     loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
 
     return redirect(loginUrl);
+  }
+
+  // Accounts with two-factor authentication must enter a code first. The auth
+  // server is asked, because the cookie could be out of date.
+  if (isProtectedRoute && claims && claims.aal !== "aal2") {
+    const { data: auth } = await supabase.auth.getUser();
+
+    if (auth.user && hasSecondFactor(auth.user)) {
+      const codeUrl = new URL("/two-factor", request.url);
+      codeUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+      return redirect(codeUrl);
+    }
   }
 
   // Setup must be finished before any page other than the dashboard, which

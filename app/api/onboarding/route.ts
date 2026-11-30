@@ -5,6 +5,7 @@ import { targetWeightProblem } from "@/lib/onboarding";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { formulaTargets } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
+import { needsSecondFactor } from "@/lib/supabase/mfa";
 
 const checkMinute = createRateLimiter(20, 60 * 1000);
 const checkDay = createRateLimiter(100, 24 * 60 * 60 * 1000);
@@ -185,6 +186,10 @@ async function getAuthenticatedUser() {
   } = await supabase.auth.getUser();
 
   if (error || !user) {
+    throw new Error("UNAUTHORIZED");
+  }
+
+  if (await needsSecondFactor(supabase, user)) {
     throw new Error("UNAUTHORIZED");
   }
 

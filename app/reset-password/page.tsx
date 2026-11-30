@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
 
 import Link from "next/link";
 import {
@@ -13,8 +14,11 @@ import {
 } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { createClient } from "@/lib/supabase/client";
+import { needsSecondFactor } from "@/lib/supabase/mfa";
+import { getSignedInUser } from "@/lib/supabase/user";
 
 export default function ResetPasswordPage() {
+  const router = useRouter();
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -23,6 +27,26 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+
+  // Changing the password also needs the code, if the account uses one.
+  useEffect(() => {
+    let active = true;
+
+    async function check() {
+      const supabase = createClient();
+      const user = await getSignedInUser(supabase);
+
+      if (user && (await needsSecondFactor(supabase, user)) && active) {
+        router.replace("/two-factor?next=/reset-password");
+      }
+    }
+
+    check().catch((err) => console.error("Two-factor check failed:", err));
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Activity,
   Dumbbell,
@@ -76,10 +76,10 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  "/two-factor",
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const { accountEpoch } = useChat();
   // The live workout gets the whole screen. Only classes change, so pages
   // are not remounted.
@@ -108,7 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         event === "SIGNED_OUT" &&
         !PUBLIC_PATHS.includes(window.location.pathname)
       ) {
-        router.replace("/login");
+        window.location.replace("/login");
       }
 
       setUser(session?.user ?? null);
@@ -133,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [router]);
+  }, []);
 
   // Load the current user's profile whenever the account changes.
   useEffect(() => {
@@ -193,8 +193,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       setInitial("U");
       setLoggingOut(false);
 
-      router.replace("/login");
-      router.refresh();
+      // A full load: the router may remember redirects from the old login state.
+      window.location.replace("/login");
     } catch (error) {
       console.error("Logout failed:", error);
       alert("Something went wrong while logging out.");

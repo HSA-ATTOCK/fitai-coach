@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { createRateLimiter } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { needsSecondFactor } from "@/lib/supabase/mfa";
 
 const checkMinute = createRateLimiter(15, 60 * 1000);
 const checkDay = createRateLimiter(200, 24 * 60 * 60 * 1000);
@@ -152,6 +153,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Please log in before using the AI assistant." },
         { status: 401 },
+      );
+    }
+
+    if (await needsSecondFactor(supabase, user)) {
+      return NextResponse.json(
+        { error: "Please enter your two-factor code first." },
+        { status: 403 },
       );
     }
 

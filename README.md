@@ -44,6 +44,10 @@ them first.
 
 ## Notes
 
+- Two-factor authentication uses authenticator apps. Pages, AI routes and the
+  database all require the code once an account turns it on. If a user loses
+  every authenticator, an admin must check their identity and remove the factor
+  in Supabase.
 - Workouts in progress are kept in the browser, per account, until saved.
 - Exercise drawings are generated from joint positions in
   `lib/workout/exercises.ts`.
