@@ -39,7 +39,12 @@ const CONFIDENCE = {
 };
 
 /** A food being reviewed. `base` is what a change of weight is worked out from. */
-type Row = { key: string; base: NutritionIngredient; item: NutritionIngredient };
+type Row = {
+  key: string;
+  base: NutritionIngredient;
+  item: NutritionIngredient;
+  range?: [number, number];
+};
 
 type Review = {
   id: string;
@@ -50,14 +55,18 @@ type Review = {
   notes: string;
 };
 
-const toRow = (item: NutritionIngredient): Row => ({
+const toRow = (
+  item: NutritionIngredient,
+  range?: [number, number],
+): Row => ({
   key: crypto.randomUUID(),
   base: item,
   item,
+  range,
 });
 
 const inputClass =
-  "mt-1 min-h-10 w-full rounded-lg border border-white/10 bg-[#0c0f0d] px-2.5 text-sm text-white outline-none focus:border-lime-300/50";
+  "mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#0c0f0d] px-2.5 text-sm text-white outline-none focus:border-lime-300/50";
 
 /** Number input that can be empty or half typed, such as "1." */
 function AmountInput({
@@ -79,7 +88,7 @@ function AmountInput({
   const [text, setText] = useState<string | null>(null);
 
   return (
-    <label className="text-[11px] text-zinc-400">
+    <label className="text-xs text-zinc-400">
       {label} ({unit})
       <input
         type="text"
@@ -183,7 +192,7 @@ export function MealPhotoDialog({
         id: crypto.randomUUID(),
         name: result.name,
         category: categoryForHour(new Date().getHours()),
-        rows: result.items.map(toRow),
+        rows: result.items.map(({ item, range }) => toRow(item, range)),
         confidence: result.confidence,
         notes: result.notes,
       });
@@ -191,7 +200,7 @@ export function MealPhotoDialog({
       if (controller.signal.aborted) return;
       setError(
         err instanceof TypeError
-          ? "Could not connect. Check your internet and try again."
+          ? "Analyzing a photo needs the internet. Your photo stays here: try again when you're connected."
           : (err as Error).message,
       );
     } finally {
@@ -300,7 +309,7 @@ export function MealPhotoDialog({
           onClick={onClose}
           disabled={busy === "save"}
           aria-label="Close"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white disabled:opacity-50"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white disabled:opacity-50"
         >
           <X size={18} />
         </button>
@@ -377,7 +386,7 @@ export function MealPhotoDialog({
                   rows={2}
                   disabled={busy !== null}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="e.g. cooked in 2 tbsp oil, I ate half of it"
+                  placeholder="e.g. the rice is 150 g, I ate half, plate is 20 cm"
                   className={`${inputClass} resize-y py-2 placeholder:text-zinc-600`}
                 />
               </label>
@@ -406,7 +415,7 @@ export function MealPhotoDialog({
             {busy === "analyze" && "This can take up to a minute."}
           </p>
 
-          <p className="text-[11px] leading-5 text-zinc-400">
+          <p className="text-xs leading-5 text-zinc-400">
             Your photo is sent to Google Gemini to be analyzed. FitAI does not
             store it.
           </p>
@@ -449,7 +458,7 @@ export function MealPhotoDialog({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-[11px] text-zinc-400">
+            <label className="text-xs text-zinc-400">
               Meal name
               <input
                 value={review.name}
@@ -460,7 +469,7 @@ export function MealPhotoDialog({
                 className={inputClass}
               />
             </label>
-            <label className="text-[11px] text-zinc-400">
+            <label className="text-xs text-zinc-400">
               Category
               <select
                 value={review.category}
@@ -480,11 +489,12 @@ export function MealPhotoDialog({
           </div>
 
           <p className="text-xs text-zinc-400">
-            Change a weight and its nutrition changes with it.
+            Change a weight and its nutrition changes with it. If you have
+            weighed the food, enter that weight.
           </p>
 
           <ul className="space-y-3">
-            {review.rows.map(({ key, item }, index) => {
+            {review.rows.map(({ key, item, range }, index) => {
               const food = item.name || `Food ${index + 1}`;
               const amounts = (
                 nutrients: readonly {
@@ -515,7 +525,7 @@ export function MealPhotoDialog({
                   className="rounded-xl border border-white/[0.07] bg-[#111512] p-3"
                 >
                   <div className="flex items-end gap-2">
-                    <label className="min-w-0 flex-1 text-[11px] text-zinc-400">
+                    <label className="min-w-0 flex-1 text-xs text-zinc-400">
                       Food
                       <input
                         value={item.name}
@@ -536,14 +546,14 @@ export function MealPhotoDialog({
                           rows: review.rows.filter((row) => row.key !== key),
                         })
                       }
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-red-300 disabled:opacity-30"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-red-300 disabled:opacity-30"
                     >
                       <Trash2 size={15} />
                     </button>
                   </div>
 
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    <label className="text-[11px] text-zinc-400">
+                    <label className="text-xs text-zinc-400">
                       Quantity
                       <input
                         value={item.portion}
@@ -561,7 +571,7 @@ export function MealPhotoDialog({
                         className={`${inputClass} min-h-[46px]`}
                       />
                     </label>
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-xs text-zinc-400">
                       <span className="mb-1 block">Weight (g)</span>
                       <NumberField
                         label={`${food} weight in grams`}
@@ -577,6 +587,11 @@ export function MealPhotoDialog({
                           }))
                         }
                       />
+                      {range && range[0] < range[1] && (
+                        <span className="mt-1 block">
+                          Likely {range[0]}–{range[1]} g
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -619,7 +634,7 @@ export function MealPhotoDialog({
             </button>
           )}
 
-          <p className="text-[11px] leading-5 text-zinc-400">
+          <p className="text-xs leading-5 text-zinc-400">
             These are estimates from a photo. Check them before saving,
             especially for allergies or a medical diet.
           </p>

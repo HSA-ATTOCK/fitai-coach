@@ -25,10 +25,13 @@ export const EXTRA_NUTRIENTS = [
 export const NUTRIENTS = [...MAIN_NUTRIENTS, ...EXTRA_NUTRIENTS];
 export type NutrientField = (typeof NUTRIENTS)[number]["field"];
 
+// The AI gives a range for the weight, and nutrition per 100 g. The weight is
+// chosen and the nutrition is worked out here, so the two always agree.
+const textFields = ["name", "portion", "size"];
 const itemFields = [
-  "name",
-  "portion",
-  "grams",
+  ...textFields,
+  "gramsLow",
+  "gramsHigh",
   ...NUTRIENTS.map(({ field }) => field),
 ];
 
@@ -36,6 +39,7 @@ export const photoResponseSchema = {
   type: "OBJECT",
   properties: {
     isFood: { type: "BOOLEAN" },
+    scale: { type: "STRING" },
     foodName: { type: "STRING" },
     items: {
       type: "ARRAY",
@@ -44,9 +48,7 @@ export const photoResponseSchema = {
         properties: Object.fromEntries(
           itemFields.map((field) => [
             field,
-            {
-              type: field === "name" || field === "portion" ? "STRING" : "NUMBER",
-            },
+            { type: textFields.includes(field) ? "STRING" : "NUMBER" },
           ]),
         ),
         required: itemFields,
@@ -57,7 +59,14 @@ export const photoResponseSchema = {
     notes: { type: "STRING" },
   },
   required: ["isFood"],
-  propertyOrdering: ["isFood", "foodName", "items", "confidence", "notes"],
+  propertyOrdering: [
+    "isFood",
+    "scale",
+    "foodName",
+    "items",
+    "confidence",
+    "notes",
+  ],
 };
 
 const oneDecimal = (value: number) => Math.round(value * 10) / 10;
@@ -66,30 +75,34 @@ const round = (field: NutrientField, value: number) =>
     ? Math.round(value)
     : oneDecimal(value);
 
-const amount = (field: NutrientField, max: number) =>
-  z
-    .number()
-    .min(0)
-    .max(max)
-    .transform((value) => round(field, value));
+const per100 = (max: number) => z.number().min(0).max(max);
+const weight = z.number().positive().max(5000);
 
-const itemSchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  portion: z.string().trim().min(1).max(100),
-  grams: z
-    .number()
-    .positive()
-    .max(5000)
-    .transform((value) => Math.max(1, Math.round(value))),
-  calories: amount("calories", 5000),
-  protein: amount("protein", 500),
-  carbs: amount("carbs", 1000),
-  fat: amount("fat", 500),
-  saturatedFat: amount("saturatedFat", 500),
-  fiber: amount("fiber", 500),
-  sugar: amount("sugar", 1000),
-  sodium: amount("sodium", 50000),
-});
+const itemSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100),
+    portion: z.string().trim().min(1).max(100),
+    gramsLow: weight,
+    gramsHigh: weight,
+    // Pure fat has 900 kcal per 100 g, and pure salt 39,300 mg of sodium.
+    calories: per100(905),
+    protein: per100(100),
+    carbs: per100(100),
+    fat: per100(100),
+    saturatedFat: per100(100),
+    fiber: per100(100),
+    sugar: per100(100),
+    sodium: per100(40000),
+  })
+  .transform(({ name, portion, gramsLow, gramsHigh, ...nutrition }) => ({
+    item: scaleToGrams(
+      { name, portion, grams: 100, ...nutrition },
+      likelyGrams(gramsLow, gramsHigh),
+    ),
+    range: [gramsLow, gramsHigh]
+      .map((value) => Math.max(1, Math.round(value)))
+      .sort((a, b) => a - b) as [number, number],
+  }));
 
 const replySchema = z.object({
   foodName: z.string().trim().min(1),
@@ -100,7 +113,11 @@ const replySchema = z.object({
 
 export type PhotoMeal = {
   name: string;
-  items: NutritionIngredient[];
+  items: {
+    item: NutritionIngredient;
+    /** The lowest and highest likely weight, in grams. */
+    range: [number, number];
+  }[];
   confidence: "low" | "medium" | "high";
   notes: string;
 };
@@ -134,6 +151,14 @@ export function imageType(bytes: Uint8Array) {
   if (text(0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";
   if (text(0, 4) === "RIFF" && text(8, 12) === "WEBP") return "image/webp";
   return null;
+}
+
+/**
+ * One weight from a range. The geometric mean sits a little below the middle,
+ * because the high end of such a range is usually further from the truth.
+ */
+export function likelyGrams(low: number, high: number) {
+  return Math.max(1, Math.round(Math.sqrt(low * high)));
 }
 
 /** The same food at another weight, with its nutrition in proportion. */

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   categoryForHour,
   imageType,
+  likelyGrams,
   NUTRIENTS,
   parsePhotoReply,
   photoResponseSchema,
@@ -26,17 +27,40 @@ const roti = {
 const reply = (items: unknown[], rest = {}) =>
   JSON.stringify({ isFood: true, foodName: "Lunch", items, ...rest });
 
+// What the AI sends: a range for the weight, and nutrition per 100 g.
+const { grams: _grams, ...rest } = roti;
+void _grams;
+const sent = {
+  ...rest,
+  size: "16 cm round, 0.3 cm high",
+  gramsLow: 64,
+  gramsHigh: 100,
+  calories: 300,
+  protein: 10,
+  carbs: 60,
+  fat: 3,
+  saturatedFat: 0.5,
+  fiber: 7.5,
+  sugar: 1.25,
+  sodium: 375,
+};
+
 describe("parsePhotoReply", () => {
-  it("rounds the numbers and fills in what is optional", () => {
-    const meal = parsePhotoReply(
-      reply([{ ...roti, grams: 80.4, calories: 240.6, fat: 2.44, sodium: 300.5 }]),
-    );
-    expect(meal).toEqual({
+  it("chooses the weight and works out the nutrition from it", () => {
+    expect(parsePhotoReply(reply([sent]))).toEqual({
       name: "Lunch",
-      items: [{ ...roti, calories: 241, fat: 2.4, sodium: 301 }],
+      items: [{ item: roti, range: [64, 100] }],
       confidence: "medium",
       notes: "",
     });
+  });
+
+  it("accepts a range the wrong way round, and an exact weight", () => {
+    const swapped = { ...sent, gramsLow: 100, gramsHigh: 64 };
+    const exact = { ...sent, gramsLow: 100, gramsHigh: 100 };
+    const meal = parsePhotoReply(reply([swapped, exact]));
+    expect(meal?.items[0]).toEqual({ item: roti, range: [64, 100] });
+    expect(meal?.items[1].item).toMatchObject({ grams: 100, calories: 300 });
   });
 
   it("returns null when there is no food", () => {
@@ -47,23 +71,40 @@ describe("parsePhotoReply", () => {
     ["nothing", ""],
     ["null", "null"],
     ["no foods", reply([])],
-    ["a missing value", reply([{ ...roti, sugar: undefined }])],
-    ["a negative value", reply([{ ...roti, protein: -1 }])],
-    ["no weight", reply([{ ...roti, grams: 0 }])],
-    ["an impossible value", reply([{ ...roti, calories: 9000 }])],
-    ["too many foods", reply(Array(21).fill(roti))],
-    ["no name", reply([roti], { foodName: " " })],
+    ["a missing value", reply([{ ...sent, sugar: undefined }])],
+    ["a negative value", reply([{ ...sent, protein: -1 }])],
+    ["no weight", reply([{ ...sent, gramsLow: 0 }])],
+    ["more than fat can have per 100 g", reply([{ ...sent, calories: 950 }])],
+    ["too many foods", reply(Array(21).fill(sent))],
+    ["no name", reply([sent], { foodName: " " })],
   ])("refuses %s", (_label, json) => {
     expect(() => parsePhotoReply(json)).toThrow();
   });
 
-  it("asks for every nutrient, weight before nutrition", () => {
+  it("asks for every value, the size and weight before nutrition", () => {
     const { required, propertyOrdering } =
       photoResponseSchema.properties.items.items;
-    expect(required).toEqual(Object.keys(roti));
-    expect(propertyOrdering.indexOf("grams")).toBeLessThan(
-      propertyOrdering.indexOf("calories"),
+    expect([...required].sort()).toEqual(Object.keys(sent).sort());
+    expect(propertyOrdering.slice(2, 6)).toEqual([
+      "size",
+      "gramsLow",
+      "gramsHigh",
+      "calories",
+    ]);
+    expect(photoResponseSchema.propertyOrdering).toEqual(
+      Object.keys(photoResponseSchema.properties),
     );
+  });
+});
+
+describe("likelyGrams", () => {
+  it.each([
+    [100, 100, 100],
+    [64, 100, 80],
+    [100, 400, 200],
+    [0.2, 0.4, 1],
+  ])("%d to %d g is %d g", (low, high, grams) => {
+    expect(likelyGrams(low, high)).toBe(grams);
   });
 });
 
