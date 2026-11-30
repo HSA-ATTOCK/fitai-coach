@@ -32,6 +32,7 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [registered, setRegistered] = useState(false);
 
   const problems = {
     name: nameProblem(name),
@@ -43,6 +44,7 @@ export default function SignupPage() {
   async function handleSignup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setRegistered(false);
 
     const firstProblem = Object.entries(problems).find(([, text]) => text);
     if (firstProblem) {
@@ -73,6 +75,13 @@ export default function SignupPage() {
 
       if (!data.user) {
         setError("Registration could not be completed. Please try again.");
+        return;
+      }
+
+      // For an address that already has a confirmed account, Supabase sends no
+      // email and returns a user without identities.
+      if (!data.session && data.user.identities?.length === 0) {
+        setRegistered(true);
         return;
       }
 
@@ -140,6 +149,7 @@ export default function SignupPage() {
               value={email}
               onChange={(value) => {
                 setEmail(value);
+                setRegistered(false);
                 setError("");
               }}
               problem={problems.email}
@@ -183,6 +193,23 @@ export default function SignupPage() {
               immediate={!isPartialMatch(password, confirmPassword)}
               submitted={submitted}
             />
+
+            {registered && (
+              <p
+                role="alert"
+                className="rounded-lg border border-amber-300/30 bg-amber-300/10 p-3 text-xs leading-5 text-amber-100"
+              >
+                This email already has an account, so no new email was sent.{" "}
+                <Link href="/login" className="font-bold underline">
+                  Log in
+                </Link>{" "}
+                or{" "}
+                <Link href="/forgot-password" className="font-bold underline">
+                  reset your password
+                </Link>
+                .
+              </p>
+            )}
 
             {error && (
               <p
