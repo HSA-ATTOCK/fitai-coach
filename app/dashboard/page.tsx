@@ -15,7 +15,9 @@ import {
   Flame,
 } from "lucide-react";
 
+import { isSetupComplete } from "@/lib/onboarding";
 import { createClient } from "@/lib/supabase/client";
+import { getSignedInUser } from "@/lib/supabase/user";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { ConsistencyCard } from "@/components/dashboard/consistency-card";
 import { QuickLog } from "@/components/dashboard/quick-log";
@@ -59,17 +61,8 @@ useEffect(() => {
 
   async function loadDashboardProfile() {
     try {
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-
-      if (!user) {
-        if (active) setLoading(false);
-        return;
-      }
+      const user = await getSignedInUser(supabase);
+      if (!user) return; // Signing out: the login page is opening.
 
       const { data, error } = await supabase
         .from("profiles")
@@ -115,20 +108,7 @@ useEffect(() => {
         });
       }
 
-      const hasCompleteProfile =
-        profile !== null &&
-        Number(profile.age) >= 18 &&
-        Number(profile.height_cm) >= 100 &&
-        Number(profile.weight_kg) >= 30 &&
-        Number(profile.daily_calories) > 0;
-
-      if (onboardingData?.status === "completed") {
-        setShowOnboarding(false);
-      } else if (onboardingData?.status === "in_progress") {
-        setShowOnboarding(true);
-      } else {
-        setShowOnboarding(!hasCompleteProfile);
-      }
+      setShowOnboarding(!isSetupComplete(profile, onboardingData?.status));
     } catch (error) {
       console.error("Dashboard profile loading error:", error);
     } finally {
@@ -155,7 +135,6 @@ if (showOnboarding) {
   return (
     <FitnessOnboarding
       onComplete={handleOnboardingComplete}
-      onSkip={() => setShowOnboarding(false)}
     />
   );
 }

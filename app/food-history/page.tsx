@@ -86,6 +86,8 @@ const [expandedMealId, setExpandedMealId] = useState<string | null>(null);
         error: authError,
       } = await supabase.auth.getUser();
 
+      if (authError?.name === "AuthSessionMissingError") return; // Signing out.
+
       if (authError || !user) {
         setError("Unable to verify your account. Please log in again.");
         setIsLoading(false);

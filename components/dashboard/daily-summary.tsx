@@ -15,6 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { onDataUpdated } from "@/lib/data-events";
 import { createClient } from "@/lib/supabase/client";
+import { getSignedInUser } from "@/lib/supabase/user";
 import { Card, SectionTitle } from "@/components/ui/primitives";
 
 function Metric({
@@ -111,16 +112,8 @@ export function DailySummary() {
       try {
         setError("");
 
-        const {
-          data: { user },
-          error: userError,
-        } = await supabase.auth.getUser();
-
-        if (userError) throw userError;
-
-        if (!user) {
-          throw new Error("Please log in to view your fitness summary.");
-        }
+        const user = await getSignedInUser(supabase);
+        if (!user) return; // Signing out: the login page is opening.
 
         // Use local midnight so today's records match the user's local date.
         const now = new Date();

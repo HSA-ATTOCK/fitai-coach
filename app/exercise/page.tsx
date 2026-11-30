@@ -27,6 +27,7 @@ import { onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
 import { useUnits } from "@/lib/hooks/use-units";
 import { createClient } from "@/lib/supabase/client";
+import { getSignedInUser } from "@/lib/supabase/user";
 import { deleteWorkout, inChunks } from "@/lib/workout/api";
 import { exerciseByName } from "@/lib/workout/exercises";
 
@@ -158,16 +159,8 @@ const today = useToday();
     try {
       setLoadError("");
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-
-      if (!user) {
-        throw new Error("Please log in to view your workouts.");
-      }
+      const user = await getSignedInUser(supabase);
+      if (!user) return; // Signing out: the login page is opening.
 
       // The longest range shown is 90 days.
       const since = new Date();

@@ -353,6 +353,7 @@ For normal conversation or clarification:
 Choose Breakfast, Lunch, Dinner or Snack for food based on context. If unclear, use Lunch.
 
 Keep responses friendly, concise and easy to understand.
+Write plain text without Markdown symbols.
         `,
         responseMimeType: "application/json",
         responseSchema,

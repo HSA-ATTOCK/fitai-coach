@@ -34,6 +34,7 @@ import { onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
 import { useUnits } from "@/lib/hooks/use-units";
 import { createClient } from "@/lib/supabase/client";
+import { getSignedInUser } from "@/lib/supabase/user";
 
 type Range = 1 | 7 | 30 | 90;
 type ProgressWeight = {
@@ -155,16 +156,8 @@ useEffect(() => {
     try {
       setLoadError("");
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-
-      if (!user) {
-        throw new Error("You must be logged in to view your progress.");
-      }
+      const user = await getSignedInUser(supabase);
+      if (!user) return; // Signing out: the login page is opening.
 
       // Only the longest range is needed, and the API caps rows per request.
       const since = new Date();

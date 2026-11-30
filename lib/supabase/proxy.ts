@@ -1,6 +1,11 @@
 
+import { isSetupComplete } from "@/lib/onboarding";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+
+// Remembers a finished setup, so the database is asked only once. It only skips
+// the setup screen: data access is still controlled by the database.
+const SETUP_COOKIE = "fitai-setup";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -72,6 +77,45 @@ export async function updateSession(request: NextRequest) {
     loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
 
     return redirect(loginUrl);
+  }
+
+  // Setup must be finished before any page other than the dashboard, which
+  // shows the setup itself.
+  const userId = claims?.sub;
+
+  if (
+    isProtectedRoute &&
+    userId &&
+    pathname !== "/dashboard" &&
+    request.cookies.get(SETUP_COOKIE)?.value !== userId
+  ) {
+    const [profile, onboarding] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("age, height_cm, weight_kg, daily_calories")
+        .eq("id", userId)
+        .maybeSingle(),
+      supabase
+        .from("fitness_onboarding")
+        .select("status")
+        .eq("user_id", userId)
+        .maybeSingle(),
+    ]);
+
+    if (profile.error || onboarding.error) {
+      // A database problem should not lock people out.
+      console.error("Setup check failed:", profile.error ?? onboarding.error);
+    } else if (isSetupComplete(profile.data, onboarding.data?.status)) {
+      supabaseResponse.cookies.set(SETUP_COOKIE, userId, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: request.nextUrl.protocol === "https:",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    } else {
+      return redirect(new URL("/dashboard", request.url));
+    }
   }
 
   // Redirect authenticated users away from login/signup.

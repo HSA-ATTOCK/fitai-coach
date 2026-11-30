@@ -1,8 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
+import { AiText } from "@/components/ui/ai-text";
+import { Dialog } from "@/components/ui/dialog";
+import { targetWeightProblem } from "@/lib/onboarding";
 import { createClient } from "@/lib/supabase/client";
+import { getSignedInUser } from "@/lib/supabase/user";
 
 type GoalType = "lose" | "maintain" | "gain";
 
@@ -21,6 +25,7 @@ type OnboardingAnswers = {
 type Message = {
   role: "assistant" | "user";
   content: string;
+  field?: string;
 };
 
 type FitnessTargets = {
@@ -75,13 +80,48 @@ const selectOptions: Record<string, { value: string; label: string }[]> = {
   activityLevel: activityOptions,
 };
 
+// Used when the AI cannot answer, so setup never stops on a question.
+const fallbackQuestions: Record<string, string> = {
+  welcome:
+    "Welcome to FitAI Coach! A few quick questions will help personalize your plan. How old are you?",
+  age: "How old are you?",
+  sexForCalorieEstimate:
+    "Which option should be used for calorie estimates? This is optional.",
+  heightCm: "How tall are you, in centimeters?",
+  weightKg: "What is your current weight, in kilograms?",
+  goal: "What is your main fitness goal?",
+  targetWeightKg: "What weight would you like to reach, in kilograms?",
+  activityLevel: "How active are you on a typical day, outside workouts?",
+  workoutDays: "How many days per week do you expect to exercise, from 0 to 7?",
+  dietaryPreference:
+    "Do you have any dietary preferences? You can say no specific preference.",
+};
+
+async function fetchQuestion(
+  field: string,
+  answers: OnboardingAnswers,
+  name: string,
+) {
+  try {
+    const response = await fetch("/api/onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ field, answers, name }),
+    });
+    const data: { question?: string } = await response.json();
+
+    if (response.ok && data.question) return data.question;
+  } catch (error) {
+    console.error("Onboarding question failed:", error);
+  }
+
+  return fallbackQuestions[field];
+}
+
 export default function FitnessOnboarding({
   onComplete,
-  onSkip,
 }: {
   onComplete?: () => void;
-  /** Lets the user reach the app when they, or the AI, are not ready. */
-  onSkip?: () => void;
 }) {
   const [supabase] = useState(() => createClient());
 
@@ -96,6 +136,9 @@ export default function FitnessOnboarding({
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // True from sending an answer until the next question is ready.
+  const [waiting, setWaiting] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
   const [calculating, setCalculating] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -103,7 +146,20 @@ export default function FitnessOnboarding({
   const [showReview, setShowReview] = useState(false);
   const [targets, setTargets] = useState<FitnessTargets | null>(null);
 
-  const currentStep = steps[stepIndex];
+  // The answer being corrected, if any.
+  const [editing, setEditing] = useState<string | null>(null);
+
+  const currentStep = editing
+    ? steps.find((step) => step.field === editing)
+    : steps[stepIndex];
+
+  // Setup is required, so the app menus stay hidden until it is done.
+  useLayoutEffect(() => {
+    document.body.dataset.setup = "true";
+    return () => {
+      delete document.body.dataset.setup;
+    };
+  }, []);
 
   const saveProgress = useCallback(
     async (
@@ -135,32 +191,25 @@ export default function FitnessOnboarding({
     async (
       id: string,
       name: string,
-      field: string,
+      nextStep: number,
       currentAnswers: OnboardingAnswers,
       currentMessages: Message[],
     ) => {
-      const response = await fetch("/api/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          field,
-          answers: currentAnswers,
-          name,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "The AI assistant could not respond.");
-      }
+      const question = await fetchQuestion(
+        steps[nextStep].field,
+        currentAnswers,
+        name,
+      );
 
       const nextMessages: Message[] = [
         ...currentMessages,
-        { role: "assistant", content: data.question },
+        { role: "assistant", content: question },
       ];
 
+      // Set together, so the question and its input appear at the same time.
       setMessages(nextMessages);
+      setStepIndex(nextStep);
+      setWaiting(false);
 
       await saveProgress(id, currentAnswers, nextMessages);
     },
@@ -197,14 +246,8 @@ export default function FitnessOnboarding({
 
     async function initialize() {
       try {
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
-
-        if (authError || !user) {
-          throw new Error("Please log in to continue.");
-        }
+        const user = await getSignedInUser(supabase);
+        if (!user) return; // Signing out: the login page is opening.
 
         if (!active) return;
 
@@ -269,28 +312,12 @@ export default function FitnessOnboarding({
         }
 
         if (savedMessages.length === 0) {
-          const welcomeResponse = await fetch("/api/onboarding", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              field: "welcome",
-              answers: savedAnswers,
-              name,
-            }),
-          });
-
-          const welcomeData = await welcomeResponse.json();
-
-          if (!welcomeResponse.ok) {
-            throw new Error(
-              welcomeData.error || "Could not start onboarding.",
-            );
-          }
+          const question = await fetchQuestion("welcome", savedAnswers, name);
 
           const firstMessages: Message[] = [
             {
               role: "assistant",
-              content: welcomeData.question,
+              content: question,
             },
           ];
 
@@ -309,7 +336,7 @@ export default function FitnessOnboarding({
           await askAI(
             user.id,
             name,
-            steps[nextStep].field,
+            nextStep,
             savedAnswers,
             savedMessages,
           );
@@ -341,6 +368,68 @@ export default function FitnessOnboarding({
     calculateFitnessTargets,
     onComplete,
   ]);
+
+  const firstUnanswered = (value: OnboardingAnswers) =>
+    steps.findIndex((step) => value[step.field] === undefined);
+
+  function startEdit(field: string) {
+    const value = answers[field as keyof OnboardingAnswers];
+    setError("");
+    setShowReview(false);
+    setEditing(field);
+    setInputValue(value === undefined ? "" : String(value));
+  }
+
+  function cancelEdit() {
+    setError("");
+    setEditing(null);
+    setInputValue("");
+    if (firstUnanswered(answers) === -1) setShowReview(true);
+  }
+
+  // Saves a corrected answer, then returns to the open question or the review.
+  async function saveEdit(nextAnswers: OnboardingAnswers, userMessage: Message) {
+    const problem =
+      nextAnswers.targetWeightKg === undefined
+        ? null
+        : targetWeightProblem(nextAnswers);
+
+    // Changing the goal, weight or height can make the old target wrong.
+    if (problem) delete nextAnswers.targetWeightKg;
+
+    const next = firstUnanswered(nextAnswers);
+    const nextMessages: Message[] = [
+      ...messages,
+      { role: "assistant", content: fallbackQuestions[userMessage.field ?? ""] },
+      { role: "user", content: userMessage.content },
+    ];
+
+    if (next !== -1) {
+      nextMessages.push({
+        role: "assistant",
+        content: problem
+          ? `${problem} ${fallbackQuestions.targetWeightKg}`
+          : fallbackQuestions[steps[next].field],
+      });
+    }
+
+    await saveProgress(userId, nextAnswers, nextMessages);
+
+    setAnswers(nextAnswers);
+    setMessages(nextMessages);
+    setEditing(null);
+    setInputValue("");
+    setTargets(null);
+    setWaiting(false);
+
+    if (next === -1) {
+      setStepIndex(steps.length);
+      setShowReview(true);
+      await calculateFitnessTargets();
+    } else {
+      setStepIndex(next);
+    }
+  }
 
   async function handleContinue() {
     if (!currentStep || saving) return;
@@ -397,37 +486,16 @@ export default function FitnessOnboarding({
       return;
     }
 
-    if (
-      currentStep.field === "targetWeightKg" &&
-      answers.goal === "lose" &&
-      Number(value) >= Number(answers.weightKg)
-    ) {
-      setError(
-        "For your weight-loss goal, your target weight must be lower than your current weight.",
-      );
-      return;
-    }
+    if (currentStep.field === "targetWeightKg") {
+      const problem = targetWeightProblem({
+        ...answers,
+        targetWeightKg: Number(value),
+      });
 
-    if (
-      currentStep.field === "targetWeightKg" &&
-      answers.goal === "lose" &&
-      Number(value) / (Number(answers.heightCm) / 100) ** 2 < 18.5
-    ) {
-      setError(
-        "That target weight is below the healthy range for your height. Please choose a higher one.",
-      );
-      return;
-    }
-
-    if (
-      currentStep.field === "targetWeightKg" &&
-      answers.goal === "gain" &&
-      Number(value) <= Number(answers.weightKg)
-    ) {
-      setError(
-        "For your muscle-gain goal, your target weight must be higher than your current weight.",
-      );
-      return;
+      if (problem) {
+        setError(problem);
+        return;
+      }
     }
 
     if (
@@ -441,6 +509,7 @@ export default function FitnessOnboarding({
     }
 
     setSaving(true);
+    setWaiting(true);
 
     try {
       const nextAnswers = {
@@ -468,17 +537,31 @@ export default function FitnessOnboarding({
                         : ""),
       };
 
+      if (editing) {
+        await saveEdit(nextAnswers, { ...userMessage, field: editing });
+        return;
+      }
+
       const nextMessages = [...messages, userMessage];
 
       setAnswers(nextAnswers);
       setMessages(nextMessages);
       setInputValue("");
 
-      await saveProgress(userId, nextAnswers, nextMessages);
+      try {
+        await saveProgress(userId, nextAnswers, nextMessages);
+      } catch (saveError) {
+        // Put the answer back so it can be sent again.
+        setAnswers(answers);
+        setMessages(messages);
+        setInputValue(inputValue);
+        throw saveError;
+      }
 
-      const nextIndex = stepIndex + 1;
+      // Skips questions that already have an answer after a correction.
+      const nextIndex = firstUnanswered(nextAnswers);
 
-      if (nextIndex >= steps.length) {
+      if (nextIndex === -1) {
         setStepIndex(steps.length);
 
         const finalMessages: Message[] = [
@@ -492,6 +575,7 @@ export default function FitnessOnboarding({
 
         setMessages(finalMessages);
         setShowReview(true);
+        setWaiting(false);
 
         await saveProgress(
           userId,
@@ -501,12 +585,10 @@ export default function FitnessOnboarding({
 
         await calculateFitnessTargets();
       } else {
-        setStepIndex(nextIndex);
-
         await askAI(
           userId,
           userName,
-          steps[nextIndex].field,
+          nextIndex,
           nextAnswers,
           nextMessages,
         );
@@ -519,6 +601,7 @@ export default function FitnessOnboarding({
       );
     } finally {
       setSaving(false);
+      setWaiting(false);
     }
   }
 
@@ -570,6 +653,12 @@ export default function FitnessOnboarding({
     }
   }
 
+  // Keep the newest message in view without moving the page.
+  useEffect(() => {
+    const list = listRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+  }, [messages.length, waiting, loading, editing]);
+
   if (loading) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center">
@@ -613,14 +702,20 @@ export default function FitnessOnboarding({
           <p className="mt-2 text-xs text-gray-400">
             {showReview
               ? "Information collected"
-              : `Question ${Math.min(
+              : editing
+                ? "Changing your answer"
+                : `Question ${Math.min(
                   stepIndex + 1,
                   steps.length,
                 )} of ${steps.length}`}
           </p>
         </div>
 
-        <div className="max-h-[48vh] space-y-5 overflow-y-auto p-5 sm:p-7">
+        <div
+          ref={listRef}
+          aria-live="polite"
+          className="max-h-[48vh] space-y-5 overflow-y-auto p-5 sm:p-7"
+        >
           {messages.map((message, index) => (
             <div
               key={`${index}-${message.role}`}
@@ -637,165 +732,33 @@ export default function FitnessOnboarding({
                     : "border border-white/10 bg-[#1b241d] text-gray-200"
                 }`}
               >
-                {message.content}
+                {message.role === "assistant" ? (
+                  <AiText>{message.content}</AiText>
+                ) : (
+                  message.content
+                )}
               </div>
             </div>
           ))}
+
+          {editing && !waiting && (
+            <div className="w-fit max-w-[90%] rounded-2xl border border-white/10 bg-[#1b241d] px-4 py-3 text-sm leading-6 text-gray-200">
+              {fallbackQuestions[editing]}
+            </div>
+          )}
+
+          {waiting && (
+            <p className="flex w-fit items-center gap-2 rounded-2xl border border-white/10 bg-[#1b241d] px-4 py-3 text-sm text-gray-300">
+              <Loader2 className="h-4 w-4 animate-spin text-lime-400" />
+              FitAI is typing...
+            </p>
+          )}
         </div>
 
-        <div className="border-t border-white/10 p-5 sm:p-7">
-          {showReview ? (
-            <div className="space-y-4">
-              <h2 className="text-lg font-semibold text-white">
-                Review your information
-              </h2>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <ReviewItem
-                  label="Age"
-                  value={`${answers.age} years`}
-                />
-
-                <ReviewItem
-                  label="Sex for calorie estimates"
-                  value={
-                    sexOptions.find(
-                      (item) => item.value === answers.sexForCalorieEstimate,
-                    )?.label || "Prefer not to say"
-                  }
-                />
-
-                <ReviewItem
-                  label="Height"
-                  value={`${answers.heightCm} cm`}
-                />
-
-                <ReviewItem
-                  label="Current weight"
-                  value={`${answers.weightKg} kg`}
-                />
-
-                <ReviewItem
-                  label="Fitness goal"
-                  value={
-                    goalOptions.find(
-                      (item) => item.value === answers.goal,
-                    )?.label || ""
-                  }
-                />
-
-                <ReviewItem
-                  label="Desired target weight"
-                  value={`${answers.targetWeightKg} kg`}
-                />
-
-                <ReviewItem
-                  label="Daily activity"
-                  value={answers.activityLevel || ""}
-                />
-
-                <ReviewItem
-                  label="Workout days"
-                  value={`${answers.workoutDays} days per week`}
-                />
-
-                <ReviewItem
-                  label="Dietary preference"
-                  value={answers.dietaryPreference || ""}
-                />
-              </div>
-
-              {calculating && (
-                <div className="flex items-center gap-3 rounded-xl border border-lime-400/20 bg-lime-400/[0.05] p-4 text-sm text-lime-300">
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Your AI Fitness Assistant is calculating your personalized targets...
-                </div>
-              )}
-
-              {targets && (
-                <div className="mt-6 space-y-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-lime-400">
-                      Your AI-generated fitness targets
-                    </h3>
-
-                    <p className="mt-1 text-sm text-gray-400">
-                      These recommendations were calculated using
-                      your onboarding information.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <TargetCard
-                      label="Daily calories"
-                      value={`${targets.dailyCalories.toLocaleString()} kcal`}
-                    />
-
-                    <TargetCard
-                      label="Target weight"
-                      value={`${targets.targetWeightKg} kg`}
-                    />
-
-                    <TargetCard
-                      label="Protein"
-                      value={`${targets.dailyProtein} g`}
-                    />
-
-                    <TargetCard
-                      label="Carbohydrates"
-                      value={`${targets.dailyCarbs} g`}
-                    />
-
-                    <TargetCard
-                      label="Fat"
-                      value={`${targets.dailyFat} g`}
-                    />
-
-                    <TargetCard
-                      label="Daily water"
-                      value={`${targets.dailyWaterMl.toLocaleString()} ml`}
-                    />
-                  </div>
-
-                  <div className="rounded-xl border border-lime-400/20 bg-lime-400/[0.05] p-4">
-                    <h4 className="text-sm font-semibold text-lime-300">
-                      Why AI recommended these targets
-                    </h4>
-
-                    <p className="mt-2 text-sm leading-6 text-gray-300">
-                      {targets.reasoning}
-                    </p>
-                  </div>
-
-                  <p className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-5 text-gray-400">
-                    These are AI-generated estimates for general
-                    fitness planning, not medical advice. Individual
-                    needs can vary. You can adjust your goals later
-                    from your Profile page.
-                  </p>
-                </div>
-              )}
-
-              {!targets && !calculating && (
-                <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                  <p className="text-sm text-gray-300">
-                    Your information is saved. We could not finish
-                    calculating your targets yet.
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={handleRetryCalculation}
-                    className="mt-3 inline-flex items-center gap-2 rounded-lg bg-lime-400 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-lime-300"
-                  >
-                    Retry AI calculation
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            currentStep && (
+        <div
+          className={`border-t border-white/10 p-5 sm:p-7 ${waiting || showReview ? "hidden" : ""}`}
+        >
+          {currentStep && (
               <div className="space-y-4">
                 <label
                   htmlFor="onboarding-answer"
@@ -828,7 +791,9 @@ export default function FitnessOnboarding({
                   </div>
                 ) : (
                   <input
+                    key={currentStep.field}
                     id="onboarding-answer"
+                    autoFocus={stepIndex > 0}
                     maxLength={150}
                     type={
                       currentStep.type === "number"
@@ -865,7 +830,6 @@ export default function FitnessOnboarding({
                   />
                 )}
               </div>
-            )
           )}
 
           {error && (
@@ -874,13 +838,228 @@ export default function FitnessOnboarding({
             </p>
           )}
 
-          {showReview ? (
-            targets ? (
+            <button
+              type="button"
+              onClick={handleContinue}
+              disabled={saving || !inputValue.trim()}
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-semibold text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Continue
+              <ArrowRight className="h-4 w-4" />
+            </button>
+
+          {(editing || stepIndex > 0) && (
+            <button
+              type="button"
+              onClick={() =>
+                editing ? cancelEdit() : startEdit(steps[stepIndex - 1].field)
+              }
+              disabled={saving}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm text-gray-300 hover:text-white disabled:opacity-50"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {editing ? "Cancel change" : "Back"}
+            </button>
+          )}
+
+          <p className="mt-3 text-center text-xs leading-5 text-gray-400">
+            Your answers are sent to an AI service to create your suggestions.
+          </p>
+        </div>
+      </section>
+
+      {showReview && (
+        <Dialog
+          labelledBy="review-title"
+          locked
+          startAtTop
+          onClose={() => {}}
+          className="max-w-2xl backdrop:bg-black/35! backdrop:backdrop-blur-md"
+        >
+          <div className="space-y-4">
+            <h2
+              id="review-title"
+              className="text-lg font-semibold text-white"
+            >
+              Review your information
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <ReviewItem
+                label="Age"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("age")}
+                value={`${answers.age} years`}
+              />
+
+              <ReviewItem
+                label="Sex for calorie estimates"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("sexForCalorieEstimate")}
+                value={
+                  sexOptions.find(
+                    (item) => item.value === answers.sexForCalorieEstimate,
+                  )?.label || "Prefer not to say"
+                }
+              />
+
+              <ReviewItem
+                label="Height"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("heightCm")}
+                value={`${answers.heightCm} cm`}
+              />
+
+              <ReviewItem
+                label="Current weight"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("weightKg")}
+                value={`${answers.weightKg} kg`}
+              />
+
+              <ReviewItem
+                label="Fitness goal"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("goal")}
+                value={
+                  goalOptions.find(
+                    (item) => item.value === answers.goal,
+                  )?.label || ""
+                }
+              />
+
+              <ReviewItem
+                label="Desired target weight"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("targetWeightKg")}
+                value={`${answers.targetWeightKg} kg`}
+              />
+
+              <ReviewItem
+                label="Daily activity"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("activityLevel")}
+                value={answers.activityLevel || ""}
+              />
+
+              <ReviewItem
+                label="Workout days"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("workoutDays")}
+                value={`${answers.workoutDays} days per week`}
+              />
+
+              <ReviewItem
+                label="Dietary preference"
+                disabled={calculating || confirming}
+                onEdit={() => startEdit("dietaryPreference")}
+                value={answers.dietaryPreference || ""}
+              />
+            </div>
+
+            {calculating && (
+              <div className="flex items-center gap-3 rounded-xl border border-lime-400/20 bg-lime-400/[0.05] p-4 text-sm text-lime-300">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                Your AI Fitness Assistant is calculating your personalized targets...
+              </div>
+            )}
+
+            {targets && (
+              <div className="mt-6 space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-lime-400">
+                    Your suggested fitness targets
+                  </h3>
+
+                  <p className="mt-1 text-sm text-gray-400">
+                    These recommendations were calculated using
+                    your onboarding information.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <TargetCard
+                    label="Daily calories"
+                    value={`${targets.dailyCalories.toLocaleString()} kcal`}
+                  />
+
+                  <TargetCard
+                    label="Target weight"
+                    value={`${targets.targetWeightKg} kg`}
+                  />
+
+                  <TargetCard
+                    label="Protein"
+                    value={`${targets.dailyProtein} g`}
+                  />
+
+                  <TargetCard
+                    label="Carbohydrates"
+                    value={`${targets.dailyCarbs} g`}
+                  />
+
+                  <TargetCard
+                    label="Fat"
+                    value={`${targets.dailyFat} g`}
+                  />
+
+                  <TargetCard
+                    label="Daily water"
+                    value={`${targets.dailyWaterMl.toLocaleString()} ml`}
+                  />
+                </div>
+
+                <div className="rounded-xl border border-lime-400/20 bg-lime-400/[0.05] p-4">
+                  <h4 className="text-sm font-semibold text-lime-300">
+                    Why these targets
+                  </h4>
+
+                  <p className="mt-2 text-sm leading-6 text-gray-300">
+                    <AiText>{targets.reasoning}</AiText>
+                  </p>
+                </div>
+
+                <p className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-5 text-gray-400">
+                  These are estimates for general
+                  fitness planning, not medical advice. Individual
+                  needs can vary. You can adjust your goals later
+                  from your Profile page.
+                </p>
+              </div>
+            )}
+
+            {!targets && !calculating && (
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <p className="text-sm text-gray-300">
+                  Your information is saved. We could not finish
+                  calculating your targets yet.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={handleRetryCalculation}
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg bg-lime-400 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-lime-300"
+                >
+                  Retry calculation
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 space-y-2 border-t border-white/10 bg-[#171b18] p-5 sm:-mx-6 sm:-mb-6 sm:px-6">
+            {error && (
+              <p role="alert" className="text-sm text-red-400">
+                {error}
+              </p>
+            )}
+
+            {targets && (
               <button
                 type="button"
                 onClick={handleConfirmGoals}
                 disabled={confirming || calculating}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-semibold text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-semibold text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {confirming ? (
                   <>
@@ -894,44 +1073,20 @@ export default function FitnessOnboarding({
                   </>
                 )}
               </button>
-            ) : null
-          ) : (
+            )}
+
             <button
               type="button"
-              onClick={handleContinue}
-              disabled={saving || !inputValue.trim()}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-semibold text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => startEdit(steps[steps.length - 1].field)}
+              disabled={calculating || confirming}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm text-gray-300 hover:text-white disabled:opacity-50"
             >
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  Continue
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
+              <ArrowLeft className="h-4 w-4" />
+              Back to questions
             </button>
-          )}
-
-          {onSkip && (
-            <button
-              type="button"
-              onClick={onSkip}
-              disabled={saving || confirming}
-              className="mt-3 min-h-11 w-full rounded-xl text-sm text-gray-400 hover:text-white disabled:opacity-50"
-            >
-              Set up later
-            </button>
-          )}
-
-          <p className="mt-3 text-center text-xs leading-5 text-gray-400">
-            Your answers are sent to an AI service to create your suggestions.
-          </p>
-        </div>
-      </section>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }
@@ -939,14 +1094,31 @@ export default function FitnessOnboarding({
 function ReviewItem({
   label,
   value,
+  disabled,
+  onEdit,
 }: {
   label: string;
   value: string;
+  disabled: boolean;
+  onEdit: () => void;
 }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-      <p className="text-xs text-gray-400">{label}</p>
-      <p className="mt-1 text-sm font-medium text-white">{value}</p>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+      <div className="min-w-0">
+        <p className="text-xs text-gray-400">{label}</p>
+        <p className="mt-1 break-words text-sm font-medium text-white">
+          {value}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onEdit}
+        disabled={disabled}
+        aria-label={`Edit ${label}`}
+        className="min-h-10 shrink-0 rounded-lg px-3 text-xs font-bold text-lime-300 hover:bg-lime-300/10 disabled:opacity-40"
+      >
+        Edit
+      </button>
     </div>
   );
 }

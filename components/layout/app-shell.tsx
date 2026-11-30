@@ -36,7 +36,7 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
       className={
         mobile
           ? "grid grid-cols-5 gap-1"
-          : "flex flex-col gap-2"
+          : "setup-hidden flex flex-col gap-2"
       }
     >
       {links.map(({ href, label, short, icon: Icon }) => {
@@ -100,8 +100,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
+
+      // Also covers signing out in another tab and expired sessions.
+      if (
+        event === "SIGNED_OUT" &&
+        !PUBLIC_PATHS.includes(window.location.pathname)
+      ) {
+        router.replace("/login");
+      }
 
       setUser(session?.user ?? null);
       setLoggingOut(false);
@@ -125,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
 
   // Load the current user's profile whenever the account changes.
   useEffect(() => {
@@ -335,7 +343,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile Bottom Navigation */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0d0f0e]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden ${focused ? "hidden" : ""}`}
+        className={`setup-hidden fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0d0f0e]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden ${focused ? "hidden" : ""}`}
       >
         <NavLinks mobile />
       </div>

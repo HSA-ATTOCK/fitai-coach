@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useChat } from "@/lib/chat/chat-store";
 import type { ProposedAction } from "@/lib/chat/chat-types";
+import { AiText } from "@/components/ui/ai-text";
 import { Card } from "@/components/ui/primitives";
 
 
@@ -686,7 +687,11 @@ else if (pending.kind === "workout") {
                 }`}
               >
                 <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                  {message.content}
+                  {isAssistant ? (
+                    <AiText>{message.content}</AiText>
+                  ) : (
+                    message.content
+                  )}
                 </p>
 
                 <time

@@ -11,7 +11,8 @@ Requires Node.js 22.12 or newer and npm 11.
 2. Copy `.env.example` to `.env.local` and fill in the values.
 3. Run the SQL in `supabase/migrations` in the Supabase SQL editor.
 4. In Supabase, add `<your site>/auth/callback` to the allowed redirect URLs.
-5. Start the app: `npm run dev`
+5. For real emails, follow `supabase/EMAIL_SETUP.md`.
+6. Start the app: `npm run dev`
 
 ## Database
 

@@ -102,3 +102,61 @@ export function suggestTargets(input: {
 
   return { calories, protein, carbs, fat, water };
 }
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+
+const LEVELS = ["sedentary", "light", "moderate", "very_active", "elite"];
+
+/**
+ * Targets from the same equation for every answer that setup accepts. Used when
+ * the AI is unavailable, so setup can always be finished.
+ */
+export function formulaTargets(input: {
+  sex: "female" | "male" | "prefer_not_to_say";
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  goal: GoalType;
+  activity: string;
+  workoutDays: number;
+}) {
+  const height = clamp(input.heightCm, 120, 230);
+  const weight = clamp(input.weightKg, 35, 250);
+  // Not given: the midpoint of the two equations.
+  const offset =
+    input.sex === "male" ? 5 : input.sex === "female" ? -161 : -78;
+  const resting = 10 * weight + 6.25 * height - 5 * input.age + offset;
+
+  const daily = Math.max(
+    0,
+    ["Sedentary", "Lightly active", "Moderately active", "Very active"].indexOf(
+      input.activity,
+    ),
+  );
+  const extra = input.workoutDays >= 4 ? 1 : 0;
+  const factor = ACTIVITY_FACTOR[LEVELS[Math.min(4, daily + extra)]];
+  const minimum = input.sex === "male" ? 1500 : 1200;
+
+  const calories =
+    Math.round(
+      clamp(resting * factor * GOAL_FACTOR[input.goal], minimum, 5000) / 50,
+    ) * 50;
+  const perKg = input.goal === "maintain" ? 1.4 : 1.8;
+  const protein = Math.round(
+    clamp(
+      Math.min(input.weightKg * perKg, (calories * 0.35) / 4),
+      20,
+      400,
+    ),
+  );
+  const fat = Math.round(
+    clamp(Math.min((calories * 0.28) / 9, input.weightKg * 1.9), 20, 250),
+  );
+  const carbs = Math.round(
+    clamp((calories - protein * 4 - fat * 9) / 4, 0, 800),
+  );
+  const water = Math.round(clamp(input.weightKg * 35, 1500, 4000) / 250) * 250;
+
+  return { calories, protein, carbs, fat, water };
+}

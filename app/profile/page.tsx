@@ -226,6 +226,8 @@ export default function ProfileGoalsPage() {
         error: userError,
       } = await supabase.auth.getUser();
 
+      if (userError?.name === "AuthSessionMissingError") return; // Signing out.
+
       if (userError || !user) {
         if (isActive) {
           setError("Your session could not be verified. Please log in again.");

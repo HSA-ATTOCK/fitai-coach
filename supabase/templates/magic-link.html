@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>Your sign-in link</title>
+  </head>
+  <body style="margin:0;padding:0;background:#eef2ec;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Sign in to FitAI Coach without a password.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef2ec">
+      <tr>
+        <td align="center" style="padding:32px 14px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+            <tr>
+              <td bgcolor="#0d120e" style="padding:24px 32px;border-radius:18px 18px 0 0;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td width="40" height="40" align="center" bgcolor="#b7ff3c" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;border-radius:11px;font-size:20px;font-weight:800;color:#0b0f0c;">F</td>
+                    <td style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding-left:12px;font-size:19px;font-weight:800;color:#ffffff;">FitAI Coach</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td bgcolor="#ffffff" style="padding:36px 32px 34px;">
+              <h1 style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0 0 14px;font-size:25px;line-height:32px;font-weight:800;color:#0b0f0c;">Your sign-in link</h1>
+              <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0;font-size:16px;line-height:26px;color:#333d35;">Use the button below to sign in to FitAI Coach.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 24px;">
+                <tr>
+                  <td bgcolor="#b7ff3c" style="border-radius:12px;">
+                    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/dashboard" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;display:inline-block;padding:15px 30px;font-size:16px;line-height:20px;font-weight:700;color:#0b0f0c;text-decoration:none;border-radius:12px;">Sign in</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0 0 6px;font-size:13px;line-height:20px;color:#5b655d;">Button not working? Copy this link into your browser:</p>
+              <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0;font-size:12px;line-height:18px;word-break:break-all;"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/dashboard" style="color:#3f7d00;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/dashboard</a></p>
+              <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:26px 0 0;padding-top:20px;border-top:1px solid #e3e9e0;font-size:13px;line-height:21px;color:#5b655d;">If you didn't try to sign in, ignore this email. Never forward this link: anyone who has it can sign in as you.</p>
+              </td>
+            </tr>
+            <tr>
+              <td bgcolor="#f7f9f5" align="center" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:20px 32px;border-radius:0 0 18px 18px;font-size:12px;line-height:19px;color:#5b655d;">
+                This is an automatic message about your FitAI Coach account.<br>
+                <a href="{{ .SiteURL }}" style="color:#3f7d00;">Open FitAI Coach</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

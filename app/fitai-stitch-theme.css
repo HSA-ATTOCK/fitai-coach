@@ -107,3 +107,5 @@ body { font-family: var(--font-geist-sans), system-ui, sans-serif; background: #
 .accent-on-surface { accent-color: #e2e3e0; }
 .accent-primary-container { accent-color: #b0f734; }
 .accent-secondary { accent-color: #c4c7c2; }
+/* Menus are hidden until the required setup is finished. */
+body[data-setup] .setup-hidden { display: none; }
