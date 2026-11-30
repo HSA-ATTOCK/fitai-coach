@@ -4,10 +4,22 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import {
+  AuthField,
+  focusField,
+  PasswordGuide,
+} from "@/components/auth/auth-field";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleButton } from "@/components/auth/google-button";
+import {
+  confirmProblem,
+  emailProblem,
+  isPartialMatch,
+  nameProblem,
+  newPasswordProblem,
+} from "@/lib/auth-fields";
 import { createClient } from "@/lib/supabase/client";
-import { Eye, EyeOff, UserRound, Mail, Lock } from "lucide-react";
+import { UserRound, Mail, Lock } from "lucide-react";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -17,22 +29,25 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const problems = {
+    name: nameProblem(name),
+    email: emailProblem(email),
+    password: newPasswordProblem(password),
+    confirmPassword: confirmProblem(password, confirmPassword),
+  };
 
   async function handleSignup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
-    if (password.length < 8) {
-      setError("Password must contain at least 8 characters.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+    const firstProblem = Object.entries(problems).find(([, text]) => text);
+    if (firstProblem) {
+      setSubmitted(true);
+      focusField(firstProblem[0]);
       return;
     }
 
@@ -98,107 +113,76 @@ export default function SignupPage() {
 
           <GoogleButton divider="Or register with email" onError={setError} />
 
-          <form onSubmit={handleSignup} className="space-y-5">
-            <div>
-              <label htmlFor="name" className="mb-2 block text-sm font-medium text-white">
-                Full name
-              </label>
+          <form onSubmit={handleSignup} noValidate className="space-y-4">
+            <AuthField
+              id="name"
+              label="Full name"
+              icon={UserRound}
+              autoComplete="name"
+              placeholder="Enter your full name"
+              value={name}
+              onChange={(value) => {
+                setName(value);
+                setError("");
+              }}
+              problem={problems.name}
+              okText="Looks good."
+              submitted={submitted}
+            />
 
-              <div className="flex items-center rounded-xl border border-[#424935] bg-[#121413] px-4 focus-within:border-[#b0f734]">
-                <UserRound size={17} className="text-[#737d73]" />
-                <input
-                  id="name"
-                  type="text"
-                  autoComplete="name"
-                  required
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Enter your full name"
-                  className="w-full bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-[#737d73]"
-                />
-              </div>
-            </div>
+            <AuthField
+              id="email"
+              label="Email address"
+              icon={Mail}
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(value) => {
+                setEmail(value);
+                setError("");
+              }}
+              problem={problems.email}
+              okText="Looks good."
+              submitted={submitted}
+            />
 
-            <div>
-              <label htmlFor="email" className="mb-2 block text-sm font-medium text-white">
-                Email address
-              </label>
+            <AuthField
+              id="password"
+              label="Password"
+              icon={Lock}
+              type="password"
+              autoComplete="new-password"
+              placeholder="Create a password"
+              value={password}
+              onChange={(value) => {
+                setPassword(value);
+                setError("");
+              }}
+              problem={problems.password}
+              okText="Password accepted."
+              submitted={submitted}
+            >
+              <PasswordGuide value={password} />
+            </AuthField>
 
-              <div className="flex items-center rounded-xl border border-[#424935] bg-[#121413] px-4 focus-within:border-[#b0f734]">
-                <Mail size={17} className="text-[#737d73]" />
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-[#737d73]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="password" className="mb-2 block text-sm font-medium text-white">
-                Password
-              </label>
-
-              <div className="flex items-center rounded-xl border border-[#424935] bg-[#121413] px-4 focus-within:border-[#b0f734]">
-                <Lock size={17} className="text-[#737d73]" />
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Create a password"
-                  className="w-full min-w-0 bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-[#737d73]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="text-[#96da06]"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-
-              <p className="mt-2 text-[10px] text-[#737d73]">
-                Use at least 8 characters.
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium text-white">
-                Confirm password
-              </label>
-
-              <div className="flex items-center rounded-xl border border-[#424935] bg-[#121413] px-4 focus-within:border-[#b0f734]">
-                <Lock size={17} className="text-[#737d73]" />
-                <input
-                  id="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  required
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  placeholder="Confirm your password"
-                  className="w-full min-w-0 bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-[#737d73]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                  className="text-[#96da06]"
-                >
-                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
+            <AuthField
+              id="confirmPassword"
+              label="Confirm password"
+              icon={Lock}
+              type="password"
+              autoComplete="new-password"
+              placeholder="Enter the password again"
+              value={confirmPassword}
+              onChange={(value) => {
+                setConfirmPassword(value);
+                setError("");
+              }}
+              problem={problems.confirmPassword}
+              okText="Passwords match."
+              immediate={!isPartialMatch(password, confirmPassword)}
+              submitted={submitted}
+            />
 
             {error && (
               <p

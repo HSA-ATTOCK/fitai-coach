@@ -109,3 +109,6 @@ body { font-family: var(--font-geist-sans), system-ui, sans-serif; background: #
 .accent-secondary { accent-color: #c4c7c2; }
 /* Menus are hidden until the required setup is finished. */
 body[data-setup] .setup-hidden { display: none; }
+/* The box around a login field shows its focus, and has its own eye button. */
+.auth-input:focus-visible { outline: none; }
+.auth-input::-ms-reveal { display: none; }

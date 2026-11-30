@@ -4,27 +4,37 @@
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Lock, Mail } from "lucide-react";
+import { AuthField, focusField } from "@/components/auth/auth-field";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleButton } from "@/components/auth/google-button";
+import { emailProblem, loginMessage } from "@/lib/auth-fields";
 import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/client";
 
 function LoginForm() {
   const searchParams = useSearchParams();
 
-  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  const problems = {
+    email: emailProblem(email),
+    password: password ? "" : "Enter your password.",
+  };
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
 
-    if (!email.trim() || !password) {
-      setError("Please enter your email and password.");
+    const firstProblem = Object.entries(problems).find(([, text]) => text);
+    if (firstProblem) {
+      setSubmitted(true);
+      focusField(firstProblem[0]);
       return;
     }
 
@@ -41,7 +51,7 @@ function LoginForm() {
     setLoading(false);
 
     if (loginError) {
-      setError(loginError.message);
+      setError(loginMessage(loginError));
       return;
     }
 
@@ -66,70 +76,51 @@ function LoginForm() {
 
             <GoogleButton divider="Or continue with email" onError={setError} />
 
-            <form onSubmit={handleLogin} className="mt-8 space-y-5">
-              <div>
-                <label
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Email address
-                </label>
+            <form
+              onSubmit={handleLogin}
+              noValidate
+              className="mt-8 space-y-4"
+            >
+              <AuthField
+                id="email"
+                label="Email address"
+                icon={Mail}
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(value) => {
+                  setEmail(value);
+                  setError("");
+                }}
+                problem={problems.email}
+                okText="Looks good."
+                submitted={submitted}
+              />
 
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[#424935] bg-[#121413] px-4 py-3 text-sm outline-none transition focus:border-[#b0f734] focus:ring-2 focus:ring-[#b0f734]/20"
-                />
-              </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label
-                    htmlFor="password"
-                    className="text-sm font-medium"
-                  >
-                    Password
-                  </label>
-
+              <AuthField
+                id="password"
+                label="Password"
+                icon={Lock}
+                type="password"
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(value) => {
+                  setPassword(value);
+                  setError("");
+                }}
+                problem={problems.password}
+                action={
                   <Link
                     href="/forgot-password"
                     className="text-xs font-semibold text-[#b0f734] hover:underline"
                   >
                     Forgot password?
                   </Link>
-                </div>
-
-                <div className="flex rounded-xl border border-[#424935] bg-[#121413] focus-within:border-[#b0f734]">
-                  <input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Enter your password"
-                    className="min-w-0 flex-1 bg-transparent px-4 py-3 text-sm outline-none"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShowPassword((current) => !current)
-                    }
-                    className="px-4 text-xs font-semibold text-[#96da06]"
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-              </div>
+                }
+                submitted={submitted}
+              />
 
               {error && (
                 <p

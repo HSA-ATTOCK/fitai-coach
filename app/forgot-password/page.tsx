@@ -9,7 +9,9 @@ import {
   LockKeyhole,
   Mail,
 } from "lucide-react";
+import { AuthField, focusField } from "@/components/auth/auth-field";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { emailProblem } from "@/lib/auth-fields";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ForgotPasswordPage() {
@@ -17,6 +19,9 @@ export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [tried, setTried] = useState(false);
+
+  const problem = emailProblem(email);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,13 +29,9 @@ export default function ForgotPasswordPage() {
 
     const normalizedEmail = email.trim();
 
-    if (!normalizedEmail) {
-      setError("Please enter your email address.");
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setError("Please enter a valid email address.");
+    if (problem) {
+      setTried(true);
+      focusField("email");
       return;
     }
 
@@ -79,36 +80,33 @@ export default function ForgotPasswordPage() {
           <div className="rounded-2xl border border-white/10 bg-[#171B18] p-6 shadow-2xl sm:p-8">
             {!submitted ? (
               <>
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  <div>
-                    <label
-                      htmlFor="email"
-                      className="mb-2 block text-sm font-medium text-gray-300"
-                    >
-                      Email Address
-                    </label>
+                <form
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="space-y-4"
+                >
+                  <AuthField
+                    id="email"
+                    label="Email address"
+                    icon={Mail}
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(value) => {
+                      setEmail(value);
+                      setError("");
+                    }}
+                    problem={problem}
+                    okText="Looks good."
+                    submitted={tried}
+                  />
 
-                    <div className="relative">
-                      <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-
-                      <input
-                        id="email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@example.com"
-                        className="w-full rounded-xl border border-white/10 bg-[#101311] py-3.5 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-[#B7FF3C]"
-                      />
-                    </div>
-
-                    {error && (
-                      <p role="alert" className="mt-2 text-sm text-red-400">
-                        {error}
-                      </p>
-                    )}
-                  </div>
+                  {error && (
+                    <p role="alert" className="text-sm text-red-300">
+                      {error}
+                    </p>
+                  )}
 
                   <button
                     type="submit"
