@@ -39,8 +39,16 @@ function PlanCard({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col rounded-2xl border border-white/[0.07] bg-[#0c0f0d] p-4">
-      <div className="flex -space-x-2">
+    <div
+      className={`flex rounded-2xl border border-white/[0.07] bg-[#0c0f0d] p-3 sm:flex-col sm:items-stretch sm:p-4 ${
+        children ? "flex-col" : "items-center gap-3 sm:gap-0"
+      }`}
+    >
+      <div
+        className={`flex shrink-0 -space-x-2 ${
+          children ? "" : "max-sm:space-x-0 max-sm:*:nth-[n+2]:hidden"
+        }`}
+      >
         {exercises.slice(0, 4).map((entry, index) => {
           const info = exerciseByName(entry.exercise_name);
 
@@ -51,8 +59,7 @@ function PlanCard({
             >
               {info ? (
                 <ExerciseFigure
-                  figure={info.figure}
-                  label={info.name}
+                  exercise={info}
                   className="w-full"
                 />
               ) : (
@@ -63,16 +70,18 @@ function PlanCard({
         })}
       </div>
 
-      <h3 className="mt-3 truncate text-sm font-bold text-white">{name}</h3>
-      <p className="mt-1 text-xs text-zinc-400">{detail}</p>
+      <div className={`min-w-0 sm:mt-3 ${children ? "mt-3" : "flex-1"}`}>
+        <h3 className="text-sm font-bold text-white">{name}</h3>
+        <p className="mt-1 text-xs leading-4 text-zinc-400">{detail}</p>
+      </div>
 
-      <div className="mt-4 flex gap-2">
+      <div className={`flex shrink-0 gap-2 sm:mt-4 ${children ? "mt-4" : ""}`}>
         <button
           type="button"
           onClick={onStart}
           disabled={exercises.length === 0}
           aria-label={`Start ${name}`}
-          className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-lime-300 px-3 text-xs font-bold text-zinc-950 transition hover:bg-lime-200 disabled:opacity-40"
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-lime-300 px-3 text-xs font-bold text-zinc-950 transition hover:bg-lime-200 disabled:opacity-40"
         >
           <Play size={14} /> Start
         </button>
@@ -138,14 +147,14 @@ export function WorkoutHub() {
 
   const totals = draft && workoutTotals(draft.exercises);
   const smallButton =
-    "flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-white/10 px-2 text-xs text-zinc-400 transition hover:text-white";
+    "flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-white/10 px-2 text-xs text-zinc-400 transition hover:text-white";
 
   return (
     <div className="space-y-8">
       {draft && totals ? (
         <section className="flex flex-col justify-between gap-4 rounded-2xl border border-lime-300/40 bg-lime-300/[0.07] p-5 sm:flex-row sm:items-center">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-lime-300">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-lime-300">
               Workout in progress
             </p>
             <h2 className="mt-1 text-lg font-bold text-white">{draft.name}</h2>
@@ -169,10 +178,10 @@ export function WorkoutHub() {
               as you go.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             <Link
               href="/exercise/build"
-              className="flex min-h-12 items-center gap-2 rounded-xl border border-white/10 px-5 text-sm font-semibold text-zinc-200 hover:bg-white/5"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 px-3 text-sm sm:px-5 font-semibold text-zinc-200 hover:bg-white/5"
             >
               <Plus size={16} /> Create plan
             </Link>
@@ -180,7 +189,7 @@ export function WorkoutHub() {
               type="button"
               onClick={() => start("Strength Workout", [], false)}
               disabled={!userId}
-              className="min-h-12 rounded-xl bg-lime-300 px-6 text-sm font-bold text-zinc-950 hover:bg-lime-200 disabled:opacity-50"
+              className="min-h-12 rounded-xl bg-lime-300 px-3 text-sm font-bold text-zinc-950 hover:bg-lime-200 disabled:opacity-50 sm:px-6"
             >
               Start Workout
             </button>
@@ -202,12 +211,11 @@ export function WorkoutHub() {
               <Link
                 key={category.id}
                 href={`/exercise/build?category=${category.id}`}
-                className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111512] transition last:col-span-2 hover:border-lime-300/40 md:last:col-span-1"
+                className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111512] transition last:col-span-2 max-md:last:flex max-md:last:items-center hover:border-lime-300/40 md:last:col-span-1"
               >
-                <div className="bg-[#151a16] px-6 pt-2">
+                <div className="bg-[#151a16] px-6 pt-2 max-md:group-last:w-1/2">
                   <ExerciseFigure
-                    figure={items[0].figure}
-                    label=""
+                    exercise={items[0]}
                     className="mx-auto w-full max-w-[170px]"
                   />
                 </div>
@@ -215,10 +223,10 @@ export function WorkoutHub() {
                   <h3 className="text-sm font-bold text-white group-hover:text-lime-300">
                     {category.name}
                   </h3>
-                  <p className="mt-1 text-[11px] leading-4 text-zinc-400">
+                  <p className="mt-1 text-xs leading-4 text-zinc-400">
                     {category.description}
                   </p>
-                  <p className="mt-2 text-[11px] font-semibold text-lime-300">
+                  <p className="mt-2 text-xs font-semibold text-lime-300">
                     {items.length} exercises
                   </p>
                 </div>

@@ -56,7 +56,7 @@ function Metric({
               style={{ width: `${pct}%` }}
             />
           </div>
-          <p className="mt-1 text-[11px] text-zinc-400">
+          <p className="mt-1 text-xs text-zinc-400">
             Target {target.toLocaleString()} {unit}
           </p>
         </>
@@ -316,7 +316,7 @@ export function DailySummary() {
         />
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-4 text-sm">
+      <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-2 text-sm">
         <span className="flex items-center gap-2 text-zinc-400">
           <Utensils size={15} />
           {snapshot.mealCount} {snapshot.mealCount === 1 ? "meal" : "meals"} logged
@@ -325,13 +325,13 @@ export function DailySummary() {
 
         <Link
           href="/food-history"
-          className="flex items-center gap-1 text-lime-300 hover:text-lime-200"
+          className="flex min-h-11 items-center gap-1 text-lime-300 hover:text-lime-200"
         >
           History <ArrowUpRight size={14} />
         </Link>
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-zinc-400">
+      <p className="mt-3 text-xs leading-relaxed text-zinc-400">
         Nutrition values are based on the meal information saved to your account.
       </p>
     </Card>

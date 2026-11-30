@@ -14,6 +14,8 @@ Requires Node.js 22.12 or newer and npm 11.
 5. For real emails, follow `supabase/EMAIL_SETUP.md`.
 6. Start the app: `npm run dev`
 
+To put it online, follow `DEPLOY.md`.
+
 ## Database
 
 The app reads and writes Supabase from the browser, so every table must have
@@ -49,13 +51,23 @@ them first.
   every authenticator, an admin must check their identity and remove the factor
   in Supabase.
 - Workouts in progress are kept in the browser, per account, until saved.
-- Exercise drawings are generated from joint positions in
-  `lib/workout/exercises.ts` and `lib/workout/more-exercises.ts`.
+- Exercise drawings come from joint positions in `lib/workout/exercises.ts` and
+  `more-exercises.ts`; `body.ts` draws the body, `muscles.ts` chooses the
+  highlighted focus areas and `guide.ts` the instructions.
 - The AI limit in `app/api/chat` (15 messages a minute, 200 a day per user) is
   counted per server instance.
 - Meal photos are made smaller in the browser, sent to Gemini through
   `app/api/meal-photo` (6 a minute, 50 a day per user) and never stored. The
   weight, fiber, sugar, sodium and saturated fat of each food are kept in the
   `ingredients` column of `meals`.
+- The app can be installed. `node scripts/make-icons.mjs` draws every icon and
+  iPhone launch screen; `lib/pwa.ts` lists the launch screens.
+- Offline: `public/sw.js` keeps the app's code and empty pages (production
+  builds only; change its cache names when its rules change). `lib/offline`
+  keeps a copy of the user's records in IndexedDB, answers reads from it without
+  a connection, and sends waiting entries later. New tables must be added to
+  `TABLES` there. Logging out removes everything. AI features need a connection.
+- Phone rules, such as 44 px buttons and safe areas, are at the end of
+  `app/fitai-stitch-theme.css`.
 - Use npm 11 when changing dependencies: npm 9 removes `libc` fields from the
   lockfile.

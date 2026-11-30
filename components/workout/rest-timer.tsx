@@ -96,7 +96,7 @@ export function RestTimer({
   return (
     <section
       aria-label="Rest timer"
-      className="sticky bottom-3 z-40 overflow-hidden rounded-2xl border border-lime-300/40 bg-[#131a12] shadow-2xl shadow-black/60"
+      className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-2xl border border-lime-300/40 bg-[#131a12] shadow-2xl shadow-black/60"
     >
       <div className="h-1.5 bg-zinc-800">
         <div
@@ -115,7 +115,7 @@ export function RestTimer({
             {String(seconds % 60).padStart(2, "0")}
           </p>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">
               {rest.paused === null ? "Rest" : "Rest paused"}
             </p>
             <p className="mt-1 text-sm text-white">Next: {next}</p>

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { ExportData } from "@/components/profile/export-data";
+import { InstallCard } from "@/components/pwa/install-app";
 import { TwoFactor } from "@/components/profile/two-factor";
 import { TargetCalculator } from "@/components/profile/target-calculator";
 import { setUnits } from "@/lib/hooks/use-units";
@@ -611,7 +612,7 @@ export default function ProfileGoalsPage() {
   return (
   <div className="mx-auto max-w-[1500px] space-y-6">
         <header className="space-y-2">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-lime-300">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-lime-300">
             <span className="h-2 w-2 rounded-full bg-lime-300" />
             Your account · Profile settings
           </div>
@@ -632,25 +633,6 @@ export default function ProfileGoalsPage() {
   You can return anytime to update your information.
 </p>
         </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
-          >
-            {error}
-          </div>
-        )}
-
-        {saved && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-xl border border-lime-300/20 bg-lime-300/5 px-4 py-3 text-sm text-lime-300"
-          >
-            <Check size={17} />
-            Profile and fitness goals saved successfully!
-          </div>
-        )}
 
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
           <div className="space-y-5 xl:col-span-5">
@@ -732,7 +714,7 @@ export default function ProfileGoalsPage() {
                       type="button"
                       onClick={() => changeUnit("metric")}
                       aria-pressed={unit === "metric"}
-                      className={`rounded-lg px-3 py-2 text-xs font-bold ${
+                      className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold ${
                         unit === "metric"
                           ? "bg-lime-300 text-zinc-950"
                           : "text-zinc-400 hover:text-white"
@@ -744,7 +726,7 @@ export default function ProfileGoalsPage() {
                       type="button"
                       onClick={() => changeUnit("imperial")}
                       aria-pressed={unit === "imperial"}
-                      className={`rounded-lg px-3 py-2 text-xs font-bold ${
+                      className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold ${
                         unit === "imperial"
                           ? "bg-lime-300 text-zinc-950"
                           : "text-zinc-400 hover:text-white"
@@ -935,7 +917,7 @@ export default function ProfileGoalsPage() {
                         {option.description}
                       </span>
                       <span
-                        className={`mt-4 text-[9px] font-bold tracking-wider ${
+                        className={`mt-4 text-xs font-bold tracking-wider ${
                           active ? "text-lime-300" : "text-zinc-400"
                         }`}
                       >
@@ -1019,7 +1001,7 @@ export default function ProfileGoalsPage() {
                     }}
                     className="w-full cursor-pointer accent-lime-300"
                   />
-                  <div className="mt-2 flex justify-between text-[10px] text-zinc-400">
+                  <div className="mt-2 flex justify-between text-xs text-zinc-400">
                     <span>1,000 kcal</span>
                     <span>4,500 kcal</span>
                   </div>
@@ -1065,7 +1047,7 @@ export default function ProfileGoalsPage() {
                     }}
                     className="w-full cursor-pointer accent-lime-300"
                   />
-                  <div className="mt-2 flex justify-between text-[10px] text-zinc-400">
+                  <div className="mt-2 flex justify-between text-xs text-zinc-400">
                     <span>25 g</span>
                     <span>300 g</span>
                   </div>
@@ -1227,11 +1209,36 @@ export default function ProfileGoalsPage() {
               </div>
             </section>
 
+            <InstallCard />
+
             <TwoFactor />
 
             <ExportData />
+          </div>
+        </div>
 
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        {/* Stays in view, above the menu on phones. */}
+        <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 -mx-1 space-y-2 rounded-2xl border border-white/10 bg-[#0d100e]/95 p-2 backdrop-blur-xl md:bottom-4">
+        {error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+          >
+            {error}
+          </div>
+        )}
+
+        {saved && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-lime-300/20 bg-lime-300/5 px-4 py-3 text-sm text-lime-300"
+          >
+            <Check size={17} />
+            Profile and fitness goals saved successfully!
+          </div>
+        )}
+
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:justify-end">
               <button
                 type="button"
                 onClick={resetForm}
@@ -1239,7 +1246,7 @@ export default function ProfileGoalsPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#111512] px-5 py-3 text-sm font-semibold text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
               >
                 <RotateCcw size={16} />
-                Reset form
+                <span className="max-sm:sr-only">Reset form</span>
               </button>
               <button
                 type="button"
@@ -1251,7 +1258,6 @@ export default function ProfileGoalsPage() {
                 {isSaving ? "Saving..." : "Save profile & goals"}
               </button>
             </div>
-          </div>
         </div>
       </div>
   );

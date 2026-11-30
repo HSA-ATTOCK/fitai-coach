@@ -100,7 +100,7 @@ function MetricCard({
   const progressWidth = Math.min(100, Math.max(0, progress ?? 0));
 
   return (
-    <section className="rounded-2xl border border-white/5 bg-[#111512] p-5 transition-colors hover:bg-[#151a16]">
+    <section className="min-w-0 rounded-2xl border border-white/5 bg-[#111512] p-4 transition-colors hover:bg-[#151a16] sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
           {label}
@@ -108,7 +108,7 @@ function MetricCard({
         <Icon size={19} className="shrink-0 text-lime-300" />
       </div>
 
-      <div className="mt-5 flex items-baseline gap-2">
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 sm:mt-5">
         <span className="text-3xl font-bold tracking-tight text-white">
           {value}
         </span>
@@ -576,7 +576,7 @@ const weightChange =
           <div>
             <div className="mb-2 flex items-center gap-2">
               <span className="h-2 w-2 animate-pulse rounded-full bg-lime-300" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-300">
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-lime-300">
                 Your fitness overview
               </span>
             </div>
@@ -589,7 +589,7 @@ const weightChange =
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2 rounded-xl border border-white/5 bg-[#111512] p-1">
+          <div className="grid grid-cols-4 gap-1 rounded-xl border border-white/5 bg-[#111512] p-1">
             {(
   [
     { days: 1, label: "TODAY" },
@@ -603,7 +603,7 @@ const weightChange =
     type="button"
     onClick={() => setRange(days)}
     aria-pressed={range === days}
-    className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
+    className={`min-h-11 rounded-lg px-2 text-xs font-bold transition-colors sm:px-4 ${
       range === days
         ? "bg-lime-300 text-zinc-950"
         : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
@@ -621,7 +621,7 @@ const weightChange =
   </div>
 )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <MetricCard
             label="Current weight"
             value={latestWeight > 0 ? fromKg(latestWeight).toFixed(1) : "—"}
@@ -707,13 +707,13 @@ const weightChange =
                     />
                     <XAxis
                       dataKey="label"
-                      tick={{ fill: "#8e988e", fontSize: 11 }}
+                      tick={{ fill: "#8e988e", fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <YAxis
                       domain={["dataMin - 1", "dataMax + 1"]}
-                      tick={{ fill: "#8e988e", fontSize: 11 }}
+                      tick={{ fill: "#8e988e", fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                       width={42}
@@ -734,7 +734,7 @@ const weightChange =
     label={{
       value: `Goal ${format(goals.targetWeightKg)}`,
       fill: "#94a3b8",
-      fontSize: 10,
+      fontSize: 12,
       position: "insideTopRight",
     }}
   />
@@ -767,7 +767,7 @@ const weightChange =
 </p>
 <a
   href="/dashboard"
-  className="mt-4 rounded-lg bg-lime-300 px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-lime-200"
+  className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-lime-300 px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-lime-200"
 >
   Go to Dashboard
 </a>
@@ -776,7 +776,7 @@ const weightChange =
 
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/5 pt-4 sm:grid-cols-3">
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">
                   Latest recorded
                 </p>
                 <p className="mt-1 text-lg font-bold text-white">
@@ -784,7 +784,7 @@ const weightChange =
                 </p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">
                   Target weight
                 </p>
                 <p className="mt-1 text-lg font-bold text-lime-300">
@@ -794,7 +794,7 @@ const weightChange =
                 </p>
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400">
                   Weight change
                 </p>
                 <p className="mt-1 flex items-center gap-1 text-lg font-bold text-white">
@@ -900,19 +900,15 @@ const weightChange =
                     />
                     <XAxis
                       dataKey="label"
-                      interval={
-  range === 1 || range === 7
-    ? 0
-    : range === 30
-      ? 4
-      : 13
-}
-                      tick={{ fill: "#8e988e", fontSize: 10 }}
+                      // As many dates as fit.
+                  interval="preserveStartEnd"
+                  minTickGap={14}
+                      tick={{ fill: "#8e988e", fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fill: "#8e988e", fontSize: 10 }}
+                      tick={{ fill: "#8e988e", fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                       width={45}
@@ -1063,7 +1059,7 @@ const weightChange =
             <div className="overflow-x-auto border-t border-white/5">
               {tableRows.length > 0 ? (
                 <table className="w-full min-w-[650px] text-left text-sm">
-                  <thead className="bg-[#0b0e0c] text-[10px] uppercase tracking-wider text-zinc-400">
+                  <thead className="bg-[#0b0e0c] text-[11px] uppercase tracking-wider text-zinc-400">
                     <tr>
                       <th className="px-4 py-3 font-semibold">Date</th>
                       <th className="px-4 py-3 font-semibold">Weight</th>

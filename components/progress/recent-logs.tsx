@@ -123,7 +123,7 @@ export function RecentLogs() {
               type="button"
               aria-pressed={tab.table === table}
               onClick={() => setTable(tab.table)}
-              className={`min-h-10 rounded-xl px-4 text-xs font-bold ${
+              className={`min-h-11 rounded-xl px-4 text-xs font-bold ${
                 tab.table === table
                   ? "bg-lime-300 text-zinc-950"
                   : "border border-white/10 text-zinc-400 hover:text-white"
@@ -171,7 +171,7 @@ export function RecentLogs() {
                 confirmId === row.id ? remove(row.id) : setConfirmId(row.id)
               }
               onBlur={() => setConfirmId(null)}
-              className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg text-xs text-zinc-400 hover:text-red-300"
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-xs text-zinc-400 hover:text-red-300"
             >
               {confirmId === row.id ? "Delete?" : <Trash2 size={15} />}
             </button>

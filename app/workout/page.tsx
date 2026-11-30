@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   CheckCircle2,
   Dumbbell,
@@ -14,7 +15,8 @@ import {
 } from "lucide-react";
 
 import { Dialog } from "@/components/ui/dialog";
-import { ExerciseFigure } from "@/components/workout/exercise-figure";
+import { ExerciseDemo, ExerciseFigure } from "@/components/workout/exercise-figure";
+import { ExerciseGuideDialog, FocusAreas } from "@/components/workout/exercise-guide";
 import { ExerciseLibrary } from "@/components/workout/exercise-library";
 import { HoldTimer } from "@/components/workout/hold-timer";
 import { NumberField } from "@/components/workout/number-field";
@@ -163,6 +165,7 @@ function LiveWorkout({
   const [category, setCategory] = useState<CategoryId>("chest");
   const [confirm, setConfirm] = useState<"discard" | "finish" | null>(null);
   const [saving, setSaving] = useState(false);
+  const [guide, setGuide] = useState(false);
   const [error, setError] = useState("");
   const cardRef = useRef<HTMLElement>(null);
 
@@ -292,11 +295,12 @@ function LiveWorkout({
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5">
+      <h1 className="sr-only">Workout in progress</h1>
       <header className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/exercise"
-            className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-white"
+            className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-white"
           >
             <ArrowLeft size={15} /> Keep for later
           </Link>
@@ -316,9 +320,9 @@ function LiveWorkout({
                 name: event.target.value,
               }))
             }
-            className="min-w-0 flex-1 rounded-xl border border-transparent bg-transparent py-1 text-2xl font-bold text-white outline-none focus:border-white/10 focus:px-3 sm:text-3xl"
+            className="min-w-0 flex-1 rounded-xl border border-transparent bg-transparent min-h-11 py-1 text-2xl font-bold text-white outline-none focus:border-white/10 focus:px-3 sm:text-3xl"
           />
-          <div className="flex gap-2">
+          <div className="flex gap-2 *:flex-1 sm:*:flex-none">
             <button
               type="button"
               disabled={saving}
@@ -406,19 +410,18 @@ function LiveWorkout({
                 <span className="flex h-14 items-center justify-center">
                   {item ? (
                     <ExerciseFigure
-                      figure={item.figure}
-                      label=""
+                      exercise={item}
                       className="h-full"
                     />
                   ) : (
                     <Dumbbell size={20} className="text-zinc-400" />
                   )}
                 </span>
-                <span className="mt-1 block truncate text-[11px] font-semibold text-white">
+                <span className="mt-1 line-clamp-2 block text-xs font-semibold leading-4 text-white">
                   {exercise.exercise_name}
                 </span>
                 <span
-                  className={`text-[10px] ${done === exercise.sets.length ? "text-lime-300" : "text-zinc-400"}`}
+                  className={`text-xs ${done === exercise.sets.length ? "text-lime-300" : "text-zinc-400"}`}
                 >
                   {done}/{exercise.sets.length} sets
                 </span>
@@ -429,7 +432,7 @@ function LiveWorkout({
           <button
             type="button"
             onClick={() => setPicking(true)}
-            className="flex w-24 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 text-[11px] font-semibold text-zinc-400 hover:text-lime-300"
+            className="flex w-24 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 text-xs font-semibold text-zinc-400 hover:text-lime-300"
           >
             <Plus size={18} /> Add
           </button>
@@ -444,12 +447,11 @@ function LiveWorkout({
           <div>
             <div className="rounded-2xl bg-[#0c0f0d] p-2 md:p-4">
               {info ? (
-                <ExerciseFigure
+                <ExerciseDemo
                   key={info.id}
-                  figure={info.figure}
-                  label={`How to do ${info.name}`}
-                  animated
-                  className="mx-auto w-full max-w-[150px] md:max-w-[280px]"
+                  exercise={info}
+                  label={`Demonstration of ${info.name}`}
+                  className="mx-auto w-full max-w-[220px] md:max-w-[280px]"
                 />
               ) : (
                 <div className="flex h-44 items-center justify-center">
@@ -465,6 +467,22 @@ function LiveWorkout({
                 <p className="mt-1 text-xs leading-5 text-zinc-400">
                   {info.cue}
                 </p>
+                <div className="mt-3">
+                  <FocusAreas exercise={info} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGuide(true)}
+                  className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 text-sm font-semibold text-zinc-200 hover:bg-white/5"
+                >
+                  <BookOpen size={16} aria-hidden="true" /> How to do it
+                </button>
+                {guide && (
+                  <ExerciseGuideDialog
+                    exercise={info}
+                    onClose={() => setGuide(false)}
+                  />
+                )}
               </>
             )}
           </div>
@@ -487,7 +505,7 @@ function LiveWorkout({
                     removeExercise(current.id);
                   }
                 }}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:text-red-300"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:text-red-300"
               >
                 <Trash2 size={16} />
               </button>
@@ -524,11 +542,11 @@ function LiveWorkout({
               </button>
             )}
 
-            <div className="mt-4 grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            <div className="mt-4 grid grid-cols-[22px_minmax(0,1fr)_minmax(0,1fr)_44px] sm:grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               <span>Set</span>
               <span className="text-center">Weight ({unitLabel})</span>
               <span className="text-center">{timed ? "Seconds" : "Reps"}</span>
-              <span />
+              <span className="sr-only">Done</span>
             </div>
 
             <div className="mt-2 space-y-2">
@@ -538,7 +556,7 @@ function LiveWorkout({
                 return (
                   <div
                     key={set.id}
-                    className={`grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 rounded-xl p-1 ${
+                    className={`grid grid-cols-[22px_minmax(0,1fr)_minmax(0,1fr)_44px] sm:grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 rounded-xl p-1 ${
                       isNext
                         ? "bg-lime-300/10 ring-1 ring-lime-300/40"
                         : set.completed
@@ -608,7 +626,7 @@ function LiveWorkout({
                       ],
                     }))
                   }
-                  className="min-h-10 text-xs font-bold text-lime-300 hover:text-lime-200"
+                  className="min-h-11 min-w-11 text-xs font-bold text-lime-300 hover:text-lime-200"
                 >
                   + Add set
                 </button>
@@ -622,7 +640,7 @@ function LiveWorkout({
                           sets: exercise.sets.slice(0, -1),
                         }))
                       }
-                      className="min-h-10 text-xs font-bold text-zinc-400 hover:text-white"
+                      className="min-h-11 text-xs font-bold text-zinc-400 hover:text-white"
                     >
                       Remove last
                     </button>
@@ -719,7 +737,7 @@ function LiveWorkout({
               <button
                 type="button"
                 onClick={() => setPicking(false)}
-                className="flex min-h-10 items-center gap-2 rounded-xl bg-lime-300 px-4 text-sm font-bold text-zinc-950"
+                className="flex min-h-11 items-center gap-2 rounded-xl bg-lime-300 px-4 text-sm font-bold text-zinc-950"
               >
                 {names.length > 0 ? "Done" : "Close"} <X size={15} />
               </button>
@@ -791,7 +809,7 @@ function FinishedWorkout({
             key={label}
             className="rounded-2xl border border-white/[0.07] bg-[#111512] p-4"
           >
-            <dt className="text-[10px] uppercase tracking-wider text-zinc-400">
+            <dt className="text-[11px] uppercase tracking-wider text-zinc-400">
               {label}
             </dt>
             <dd className="mt-2 text-2xl font-bold text-lime-300">{value}</dd>

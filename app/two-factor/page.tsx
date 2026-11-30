@@ -64,7 +64,7 @@ function TwoFactor() {
   }, [supabase, router, next]);
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-md items-center py-8">
+    <div className="mx-auto flex min-h-[calc(100dvh-10rem)] max-w-md items-center py-8">
       <section className="w-full rounded-2xl border border-[#424935] bg-[#1a1c1b] p-6 shadow-xl sm:p-8">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#b0f734]/10 text-[#b0f734]">
           <ShieldCheck size={28} aria-hidden="true" />

@@ -134,7 +134,7 @@ export function StrengthPanel({ workouts }: { workouts: WorkoutLike[] }) {
               aria-label="Exercise for strength trend"
               value={selected}
               onChange={(event) => setPicked(event.target.value)}
-              className="min-h-10 max-w-full rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-xs text-white"
+              className="min-h-11 max-w-full rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-xs text-white"
             >
               {names.map((name) => (
                 <option key={name}>{name}</option>
@@ -153,13 +153,13 @@ export function StrengthPanel({ workouts }: { workouts: WorkoutLike[] }) {
                   />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: "#a4ada5", fontSize: 11 }}
+                    tick={{ fill: "#a4ada5", fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
                     domain={["dataMin - 5", "dataMax + 5"]}
-                    tick={{ fill: "#a4ada5", fontSize: 11 }}
+                    tick={{ fill: "#a4ada5", fontSize: 12 }}
                     tickFormatter={(value) => String(Math.round(Number(value)))}
                     axisLine={false}
                     tickLine={false}

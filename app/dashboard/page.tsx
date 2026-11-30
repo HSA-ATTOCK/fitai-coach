@@ -21,6 +21,7 @@ import { getSignedInUser } from "@/lib/supabase/user";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { ConsistencyCard } from "@/components/dashboard/consistency-card";
 import { QuickLog } from "@/components/dashboard/quick-log";
+import { InstallBanner } from "@/components/pwa/install-app";
 import { DailySummary } from "@/components/dashboard/daily-summary";
 import { Card } from "@/components/ui/primitives";
 import FitnessOnboarding from "@/components/onboarding/fitness-onboarding";
@@ -181,26 +182,27 @@ if (showOnboarding) {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-5 pb-6 sm:space-y-6">
+      <InstallBanner />
 
-      <section className="relative overflow-hidden rounded-3xl border border-lime-300/15 bg-gradient-to-br from-[#172018] via-[#111512] to-[#0c0f0d] p-5 sm:p-7 lg:p-8">
+      <section className="relative overflow-hidden rounded-3xl border border-lime-300/15 bg-gradient-to-br from-[#172018] via-[#111512] to-[#0c0f0d] p-4 sm:p-7 lg:p-8">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-lime-300/[0.07] blur-3xl" />
 
-        <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+        <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-end max-sm:flex-row max-sm:items-center max-sm:gap-3">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-full border border-lime-300/20 bg-lime-300/[0.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-lime-300 sm:text-xs">
+            <div className="hidden items-center gap-2 rounded-full border border-lime-300/20 sm:inline-flex bg-lime-300/[0.07] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-lime-300 sm:text-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
               Your fitness command center
             </div>
 
-            <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:mt-5 sm:text-4xl lg:text-5xl">
               Welcome back,
               <span className="block break-words text-lime-300">
                 {loading ? "..." : `${profileName}!`}
               </span>
             </h1>
 
-            <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">
+            <p className="mt-3 hidden max-w-xl text-sm leading-6 text-zinc-400 sm:block sm:text-base">
               Your fitness journey, all in one place. Log your meals,
               track your activity, and build consistent habits.
             </p>
@@ -208,17 +210,22 @@ if (showOnboarding) {
 
           <Link
             href="/profile"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-lime-300 px-4 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111512] sm:self-auto"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-center rounded-xl bg-lime-300 px-4 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111512] sm:self-auto"
           >
             <Target size={17} />
-            Fitness goals
-            <ArrowRight size={16} />
+            <span className="sr-only sm:not-sr-only">Fitness goals</span>
+            <ArrowRight size={16} className="hidden sm:block" />
           </Link>
         </div>
       </section>
 
       <section className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]">
-        <div className="min-w-0 space-y-4">
+        {/* Today comes first on phones and beside the chat on wide screens. */}
+        <div className="min-w-0 xl:col-start-2 xl:row-start-1">
+          <DailySummary />
+        </div>
+
+        <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-lime-300/15 bg-lime-300/[0.07] text-lime-300">
               <MessageCircle size={21} />
@@ -237,10 +244,11 @@ if (showOnboarding) {
           <ChatPanel />
         </div>
 
-        <aside className="min-w-0 space-y-5">
-          <DailySummary />
+        <aside className="min-w-0 space-y-5 xl:col-start-2 xl:row-start-2">
           <ConsistencyCard />
-          <QuickLog />
+          <div id="quick-log" className="scroll-mt-20">
+            <QuickLog />
+          </div>
 
           <Card className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
@@ -262,7 +270,7 @@ if (showOnboarding) {
               <Link
                 href="/profile"
                 aria-label="Edit fitness goals"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
               >
                 <ArrowRight size={16} />
               </Link>
@@ -297,7 +305,7 @@ if (showOnboarding) {
 
             <Link
               href="/profile"
-              className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-lime-300 transition hover:text-lime-200"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-lime-300 transition hover:text-lime-200"
             >
               Customize your targets
               <ArrowRight size={15} />

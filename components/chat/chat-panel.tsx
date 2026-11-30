@@ -170,7 +170,7 @@ const [isAccepting, setIsAccepting] = useState(false);
   const [draft, setDraft] = useState("");
   const [quickAction, setQuickAction] = useState<QuickAction | null>(null);
 const [inputPlaceholder, setInputPlaceholder] = useState(
-  "Tell me about your meals or activity…",
+  "Message FitAI…",
 );
   const [pending, setPending] = useState<ProposedAction | null>(null);
   const [error, setError] = useState("");
@@ -230,7 +230,7 @@ async function send(value: string) {
   setError("");
   setInput("");
   setQuickAction(null);
-  setInputPlaceholder("Tell me about your meals or activity…");
+  setInputPlaceholder("Message FitAI…");
 
   addMessage({
     id: `user-${crypto.randomUUID()}`,
@@ -286,9 +286,11 @@ async function send(value: string) {
     });
   } catch (err) {
     setError(
-      err instanceof Error
-        ? err.message
-        : "Something went wrong. Please try again.",
+      err instanceof TypeError
+        ? "The AI assistant needs the internet. Please try again when you're connected. Quick log works offline."
+        : err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
     );
   } finally {
     setDraft("");
@@ -584,7 +586,7 @@ else if (pending.kind === "workout") {
             <h2 className="truncate text-sm font-semibold text-white sm:text-base">
               FitAI Assistant
             </h2>
-            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-400">
               <span className="h-1.5 w-1.5 rounded-full bg-lime-300/80" />
               Nothing is saved until you confirm
             </p>
@@ -599,7 +601,7 @@ else if (pending.kind === "workout") {
               cancelPending();
             }}
             disabled={busy || isAccepting}
-            className="min-h-10 shrink-0 rounded-xl px-3 text-xs text-zinc-400 hover:text-white disabled:opacity-40"
+            className="min-h-11 shrink-0 rounded-xl px-3 text-xs text-zinc-400 hover:text-white disabled:opacity-40"
           >
             Clear chat
           </button>
@@ -608,7 +610,7 @@ else if (pending.kind === "workout") {
 
       {/* Quick prompts */}
       <div className="border-b border-white/[0.06] px-4 py-3.5 sm:px-5">
-        <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
+        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
           Quick actions
         </p>
 
@@ -617,7 +619,7 @@ else if (pending.kind === "workout") {
             type="button"
             onClick={() => setPhotoOpen(true)}
             disabled={busy || Boolean(pending)}
-            className="col-span-2 flex min-h-10 items-center justify-center gap-2 rounded-xl border border-lime-300/25 bg-lime-300/[0.07] px-2 py-2 text-xs font-medium text-lime-300 transition hover:bg-lime-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-1"
+            className="col-span-2 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-lime-300/25 bg-lime-300/[0.07] px-2 py-2 text-xs font-medium text-lime-300 transition hover:bg-lime-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-1"
           >
             <Camera size={14} className="shrink-0" />
             <span>Meal photo</span>
@@ -632,7 +634,7 @@ else if (pending.kind === "workout") {
                 onClick={() => startQuickAction(prompt)}
                 disabled={busy || Boolean(pending)}
                 title={prompt.message}
-                className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#171b18] px-2 py-2 text-xs font-medium text-zinc-300 transition hover:border-lime-300/30 hover:bg-lime-300/[0.05] hover:text-lime-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#171b18] px-2 py-2 text-xs font-medium text-zinc-300 transition hover:border-lime-300/30 hover:bg-lime-300/[0.05] hover:text-lime-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Icon size={14} className="shrink-0" />
                 <span>{prompt.label}</span>
@@ -645,17 +647,21 @@ else if (pending.kind === "workout") {
       {/* Messages */}
       <div
         ref={listRef}
+        // Can be scrolled with the keyboard.
+        tabIndex={0}
+        role="log"
+        aria-label="Conversation"
         className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5 sm:px-5"
         aria-live="polite"
         aria-relevant="additions text"
       >
         {messages.length === 0 && (
-          <div className="flex min-h-full flex-col items-center justify-center px-3 py-8 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-3xl border border-lime-300/15 bg-lime-300/[0.06] text-lime-300">
+          <div className="flex min-h-full flex-col items-center justify-center px-3 py-2 text-center sm:py-8">
+            <div className="hidden h-16 w-16 items-center justify-center rounded-3xl border sm:flex border-lime-300/15 bg-lime-300/[0.06] text-lime-300">
               <MessageCircle size={29} />
             </div>
 
-            <h3 className="mt-5 text-lg font-semibold text-white">
+            <h3 className="text-lg sm:mt-5 font-semibold text-white">
               Let&apos;s work on your goals
             </h3>
 
@@ -665,7 +671,7 @@ else if (pending.kind === "workout") {
               photo.
             </p>
 
-            <p className="mt-4 text-xs text-zinc-400">
+            <p className="mt-4 hidden text-xs text-zinc-400 sm:block">
               Choose a quick action above or type your first message below.
             </p>
           </div>
@@ -711,7 +717,7 @@ else if (pending.kind === "workout") {
                 </p>
 
                 <time
-                  className={`mt-2 block text-[10px] ${
+                  className={`mt-2 block text-xs ${
                     isAssistant ? "text-zinc-400" : "text-zinc-700"
                   }`}
                 >
@@ -790,7 +796,7 @@ else if (pending.kind === "workout") {
           </p>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="text-[11px] text-zinc-400">
+            <label className="text-xs text-zinc-400">
               Ingredient name
               <input
                 value={ingredient.name}
@@ -801,7 +807,7 @@ else if (pending.kind === "workout") {
               />
             </label>
 
-            <label className="text-[11px] text-zinc-400">
+            <label className="text-xs text-zinc-400">
               Portion
               <input
                 value={ingredient.portion}
@@ -820,7 +826,7 @@ else if (pending.kind === "workout") {
               ["carbs", "Carbs", "g"],
               ["fat", "Fat", "g"],
             ] as const).map(([field, label, unit]) => (
-              <label key={field} className="text-[11px] text-zinc-400">
+              <label key={field} className="text-xs text-zinc-400">
                 {label} ({unit})
                 <input
                   type="number"
@@ -840,7 +846,7 @@ else if (pending.kind === "workout") {
     </div>
 
     <div className="mt-4 rounded-xl border border-lime-300/15 bg-lime-300/[0.05] p-3">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
         Updated meal totals
       </p>
 
@@ -872,7 +878,7 @@ else if (pending.kind === "workout") {
       </div>
     </div>
 
-    <p className="mt-2 text-[10px] leading-4 text-zinc-400">
+    <p className="mt-2 text-xs leading-4 text-zinc-400">
       Nutrition values are estimates. Review and adjust them before saving.
     </p>
   </>
@@ -973,7 +979,7 @@ else if (pending.kind === "workout") {
                 type="button"
                 onClick={accept}
                 disabled={isAccepting}
-                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-lime-300 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-lime-300 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
               >
                 <Check size={15} />
 {isAccepting
@@ -995,7 +1001,7 @@ else if (pending.kind === "workout") {
                 type="button"
                 onClick={cancelPending}
                 disabled={isAccepting}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs text-zinc-300 transition hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs text-zinc-300 transition hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
               >
                 <X size={15} />
                 Cancel
@@ -1044,9 +1050,10 @@ else if (pending.kind === "workout") {
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={keyDown}
               rows={1}
+              enterKeyHint="send"
               placeholder={inputPlaceholder}
               aria-label="Write a message"
-              className="max-h-32 min-h-11 min-w-0 flex-1 resize-y bg-transparent px-2 py-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-600"
+              className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-500"
               disabled={busy || Boolean(pending)}
             />
 
@@ -1062,8 +1069,10 @@ else if (pending.kind === "workout") {
           </div>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-zinc-400">
-          <span>Enter to send · Shift + Enter for a new line</span>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-zinc-400">
+          <span className="[@media(pointer:coarse)]:hidden">
+            Enter to send · Shift + Enter for a new line
+          </span>
           <span className="inline-flex items-center gap-1">
             <span className="h-1.5 w-1.5 rounded-full bg-lime-300/70" />
             AI estimates can be wrong

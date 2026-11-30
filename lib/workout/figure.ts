@@ -59,13 +59,13 @@ export interface Skeleton {
   farLegs: Point[][];
 }
 
-const UPPER_ARM = 14;
-const FOREARM = 13;
-const THIGH = 19;
-const SHIN = 19;
+export const UPPER_ARM = 14;
+export const FOREARM = 13;
+export const THIGH = 19;
+export const SHIN = 19;
 const TORSO = 26;
 
-function limb(
+export function limb(
   from: Point,
   to: Point,
   first: number,
@@ -122,15 +122,16 @@ export function buildSkeleton(view: Figure["view"], pose: Pose): Skeleton {
           -elbow * side,
         ),
       );
-      legs.push(
-        limb(
-          add(hip, [5 * side, 0]),
-          [hip[0] + foot[0] * side, foot[1]],
-          THIGH,
-          SHIN,
-          knee * side,
-        ),
-      );
+      const socket = add(hip, [5 * side, 0]);
+      const ankle: Point = [hip[0] + foot[0] * side, foot[1]];
+      const reach = Math.hypot(ankle[0] - socket[0], ankle[1] - socket[1]);
+      // A nearly straight leg bends towards the viewer, not to the side.
+      const size =
+        reach > 31 && Math.abs(foot[0]) < 14
+          ? Math.min(1, (reach + 0.4) / (THIGH + SHIN))
+          : 1;
+
+      legs.push(limb(socket, ankle, THIGH * size, SHIN * size, knee * side));
     }
 
     return {

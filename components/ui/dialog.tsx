@@ -64,7 +64,7 @@ export function Dialog({
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !locked) onClose();
       }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-white/10 bg-[#171b18] p-0 text-[#f4f7f3] shadow-2xl outline-none backdrop:bg-black/75 ${className}`}
+      className={`sheet m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-white/10 bg-[#171b18] p-0 text-[#f4f7f3] shadow-2xl outline-none backdrop:bg-black/75 ${className}`}
     >
       <div className="p-5 sm:p-6">{children}</div>
     </dialog>

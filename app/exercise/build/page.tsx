@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -162,12 +162,26 @@ function Builder({
     }
   }
 
+  const panelRef = useRef<HTMLElement>(null);
+  const [panelSeen, setPanelSeen] = useState(false);
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    const observer = new IntersectionObserver(([entry]) =>
+      setPanelSeen(entry.isIntersecting),
+    );
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
+
   const disabled = !ready || !userId || items.length === 0 || saving;
   const iconButton =
-    "flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 hover:text-white disabled:opacity-25";
+    "flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:text-white disabled:opacity-25 sm:w-11";
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <ExerciseLibrary
         category={category}
         onCategoryChange={(next) =>
@@ -191,7 +205,11 @@ function Builder({
         }}
       />
 
-      <section className="rounded-2xl border border-lime-300/20 bg-[#111512] p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
+      <section
+        ref={panelRef}
+        aria-label="Your workout"
+        className="scroll-mt-20 rounded-2xl border border-lime-300/20 bg-[#111512] p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+      >
         <label
           htmlFor="plan-name"
           className="mb-2 block text-xs font-semibold text-zinc-400"
@@ -231,15 +249,14 @@ function Builder({
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#171b18]">
                     {info ? (
                       <ExerciseFigure
-                        figure={info.figure}
-                        label=""
+                        exercise={info}
                         className="w-full"
                       />
                     ) : (
                       <Dumbbell size={16} className="text-zinc-400" />
                     )}
                   </span>
-                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white">
+                  <p className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-5 text-white">
                     {item.exercise_name}
                   </p>
                   <button
@@ -283,7 +300,7 @@ function Builder({
                     ] as const
                   ).map(([field, label, min, max, step]) => (
                     <div key={field}>
-                      <p className="mb-1 text-[10px] uppercase tracking-wider text-zinc-400">
+                      <p className="mb-1 text-[11px] uppercase tracking-wider text-zinc-400">
                         {label}
                       </p>
                       <NumberField
@@ -298,7 +315,7 @@ function Builder({
                     </div>
                   ))}
                   <div>
-                    <p className="mb-1 text-[10px] uppercase tracking-wider text-zinc-400">
+                    <p className="mb-1 text-[11px] uppercase tracking-wider text-zinc-400">
                       Weight ({unitLabel})
                     </p>
                     <WeightField
@@ -332,6 +349,20 @@ function Builder({
           </button>
         </div>
       </section>
+
+      {/* The panel is far below the list on phones. */}
+      {items.length > 0 && !panelSeen && (
+        <button
+          type="button"
+          onClick={() => panelRef.current?.scrollIntoView({ block: "start" })}
+          className="fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 flex min-h-13 items-center justify-between rounded-2xl bg-lime-300 px-5 text-sm font-bold text-zinc-950 shadow-2xl shadow-black/70 md:bottom-5 md:left-[266px] lg:hidden"
+        >
+          {items.length} {items.length === 1 ? "exercise" : "exercises"}
+          <span className="flex items-center gap-2">
+            Review &amp; start <ArrowDown size={16} aria-hidden="true" />
+          </span>
+        </button>
+      )}
     </div>
   );
 }
@@ -356,11 +387,11 @@ export default function BuildWorkoutPage() {
       <div>
         <Link
           href="/exercise"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-white"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-white"
         >
           <ArrowLeft size={14} /> Exercise
         </Link>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-white">
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">
           Build your workout
         </h1>
         <p className="mt-2 text-sm text-zinc-400">

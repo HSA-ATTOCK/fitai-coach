@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080a09" />
+    <title>You're offline | FitAI Coach</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #080a09; color: #f4f7f3; font-family: system-ui, sans-serif; text-align: center; }
+      main { padding: 24px; max-width: 360px; }
+      svg { width: 88px; height: 88px; border-radius: 22px; }
+      h1 { margin: 24px 0 8px; font-size: 26px; }
+      p { margin: 0 0 24px; color: #a8b0a9; line-height: 1.6; }
+      button, a { display: block; box-sizing: border-box; width: 100%; min-height: 52px; padding: 15px; margin-top: 12px; border-radius: 14px; border: 1px solid transparent; font: 700 16px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+      button { background: #bef264; color: #0b0f0a; }
+      a { border-color: #3a433b; color: #f4f7f3; }
+      :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#bef264"/><g fill="#0b0f0a"><rect x="76" y="190" width="40" height="132" rx="20"/><rect x="128" y="148" width="46" height="216" rx="23"/><rect x="338" y="148" width="46" height="216" rx="23"/><rect x="396" y="190" width="40" height="132" rx="20"/></g><path d="M174 256h22l28-74 38 150 32-76h44" fill="none" stroke="#0b0f0a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>You're offline</h1>
+      <p>Check your connection. This page needs the internet. It opens by itself when you're back.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+      <a href="/dashboard">Open the app</a>
+    </main>
+    <script>
+      // Only reloads once the app can really be reached.
+      addEventListener("online", () =>
+        fetch("/manifest.webmanifest", { cache: "no-store" }).then(
+          () => location.reload(),
+          () => undefined,
+        ),
+      );
+    </script>
+  </body>
+</html>

@@ -106,7 +106,7 @@ function MetricCard({
   icon: typeof Activity;
 }) {
   return (
-    <div className="rounded-2xl border border-white/5 bg-[#111512] p-5 transition-colors hover:bg-[#151a16]">
+    <div className="min-w-0 rounded-2xl border border-white/5 bg-[#111512] p-4 transition-colors hover:bg-[#151a16] sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
           {label}
@@ -114,7 +114,7 @@ function MetricCard({
         <Icon size={19} className="shrink-0 text-lime-300" />
       </div>
 
-      <div className="mt-5 flex items-baseline gap-2">
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 sm:mt-5">
         <span className="text-3xl font-bold tracking-tight text-white">
           {value}
         </span>
@@ -369,7 +369,7 @@ const chartData = useMemo(() => {
         <div>
           <div className="mb-2 flex items-center gap-2">
             <span className="h-2 w-2 animate-pulse rounded-full bg-lime-300" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-300">
+            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-lime-300">
               Strength &amp; training
             </span>
           </div>
@@ -388,7 +388,7 @@ const chartData = useMemo(() => {
           type="button"
           onClick={loadWorkouts}
           disabled={loading}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#111512] px-4 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#111512] px-4 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-50"
         >
           <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           Refresh workouts
@@ -401,7 +401,7 @@ const chartData = useMemo(() => {
       <h2 className="pt-4 text-xl font-bold text-white">Your progress</h2>
 
       {/* Range filter */}
-      <div className="flex flex-wrap gap-2 rounded-xl border border-white/5 bg-[#111512] p-1 sm:w-fit">
+      <div className="grid grid-cols-4 gap-1 rounded-xl border border-white/5 bg-[#111512] p-1 sm:w-fit">
         {(
           [
             { days: 1, label: "TODAY" },
@@ -415,7 +415,7 @@ const chartData = useMemo(() => {
             type="button"
             onClick={() => setRange(days)}
             aria-pressed={range === days}
-            className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
+            className={`min-h-11 rounded-lg px-2 text-xs font-bold transition-colors sm:px-4 ${
               range === days
                 ? "bg-lime-300 text-zinc-950"
                 : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
@@ -436,7 +436,7 @@ const chartData = useMemo(() => {
       )}
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard
           label="Workouts"
           value={String(filteredWorkouts.length)}
@@ -507,15 +507,17 @@ const chartData = useMemo(() => {
 
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: "#858e86", fontSize: 11 }}
+                  tick={{ fill: "#858e86", fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
-                  interval={range === 1 || range === 7 ? 0 : range === 30 ? 4 : 13}
+                  // As many dates as fit.
+                  interval="preserveStartEnd"
+                  minTickGap={14}
                 />
 
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: "#858e86", fontSize: 11 }}
+                  tick={{ fill: "#858e86", fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -597,7 +599,7 @@ const chartData = useMemo(() => {
   </p>
 
   <span
-    className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold ${
+    className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
       workout.entry_source === "ai_chat"
         ? "border-blue-400/20 bg-blue-400/10 text-blue-300"
         : workout.entry_source === "workout_tracker"
@@ -651,7 +653,7 @@ const chartData = useMemo(() => {
                               : setConfirmDelete(workout.id)
                           }
                           onBlur={() => setConfirmDelete(null)}
-                          className="min-h-10 rounded-lg px-3 text-xs font-semibold text-zinc-400 hover:text-red-300"
+                          className="min-h-11 rounded-lg px-3 text-xs font-semibold text-zinc-400 hover:text-red-300"
                         >
                           {confirmDelete === workout.id
                             ? "Confirm delete"
@@ -669,7 +671,7 @@ const chartData = useMemo(() => {
 
                                                     {exercise.set_details.length > 0 ? (
                             <div className="mt-4 space-y-2">
-                              <div className="grid grid-cols-4 gap-2 px-2 text-[10px] font-medium uppercase text-zinc-400">
+                              <div className="grid grid-cols-4 gap-2 px-2 text-[11px] font-medium uppercase text-zinc-400">
                                 <span>Set</span>
                                 <span>Weight</span>
                                 <span>{exerciseByName(exercise.exercise_name)?.timed ? "Time" : "Reps"}</span>
@@ -695,7 +697,7 @@ const chartData = useMemo(() => {
                                   </span>
 
                                   <span
-                                    className={`text-[10px] font-semibold ${
+                                    className={`text-xs font-semibold ${
                                       set.completed
                                         ? "text-lime-300"
                                         : "text-zinc-400"
@@ -709,7 +711,7 @@ const chartData = useMemo(() => {
                           ) : (
                             <div className="mt-3 grid grid-cols-3 gap-2">
                               <div className="rounded-lg bg-[#0c0f0d] p-2">
-                                <p className="text-[10px] text-zinc-400">
+                                <p className="text-xs text-zinc-400">
                                   Sets
                                 </p>
                                 <p className="mt-1 text-sm font-bold text-white">
@@ -718,7 +720,7 @@ const chartData = useMemo(() => {
                               </div>
 
                               <div className="rounded-lg bg-[#0c0f0d] p-2">
-                                <p className="text-[10px] text-zinc-400">
+                                <p className="text-xs text-zinc-400">
                                   Reps (average)
                                 </p>
                                 <p className="mt-1 text-sm font-bold text-white">
@@ -727,7 +729,7 @@ const chartData = useMemo(() => {
                               </div>
 
                               <div className="rounded-lg bg-[#0c0f0d] p-2">
-                                <p className="text-[10px] text-zinc-400">
+                                <p className="text-xs text-zinc-400">
                                   Weight (average)
                                 </p>
                                 <p className="mt-1 text-sm font-bold text-white">
@@ -753,7 +755,7 @@ const chartData = useMemo(() => {
         )}
       </section>
 
-      <p className="text-center text-[10px] leading-5 text-zinc-400">
+      <p className="text-center text-xs leading-5 text-zinc-400">
         Workout statistics are calculated from your saved exercise records.
         Calorie values are estimates when supplied.
       </p>

@@ -41,7 +41,7 @@ export function GoogleButton({
 
       <div className="my-6 flex items-center gap-3">
         <div className="h-px flex-1 bg-[#424935]" />
-        <span className="text-[10px] uppercase tracking-widest text-zinc-400">
+        <span className="text-[11px] uppercase tracking-widest text-zinc-400">
           {divider}
         </span>
         <div className="h-px flex-1 bg-[#424935]" />

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Info, Plus, Search } from "lucide-react";
 
-import { Dialog } from "@/components/ui/dialog";
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
+import { ExerciseGuideDialog } from "@/components/workout/exercise-guide";
 import {
   CATEGORIES,
   EXERCISES,
@@ -27,6 +27,18 @@ export function ExerciseLibrary({
 }) {
   const [search, setSearch] = useState("");
   const [details, setDetails] = useState<ExerciseInfo | null>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+
+  // Brings the chosen group into view in its row, without moving the page.
+  useEffect(() => {
+    const row = chipsRef.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !chip) return;
+
+    row.scrollLeft =
+      chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+  }, [category]);
+
   const [gear, setGear] = useState("");
   const query = search.trim().toLowerCase();
   const chosen = new Set(selected.map((name) => name.toLowerCase()));
@@ -50,7 +62,7 @@ export function ExerciseLibrary({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="relative">
         <Search
           size={16}
@@ -62,21 +74,21 @@ export function ExerciseLibrary({
           value={search}
           maxLength={100}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search by exercise, muscle or equipment"
+          placeholder="Exercise, muscle or equipment"
           aria-label="Search exercises"
           className="min-h-12 w-full rounded-xl border border-white/10 bg-[#0c0f0d] pl-10 pr-3 text-sm text-white outline-none focus:border-lime-300"
         />
       </div>
 
       {!query && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div ref={chipsRef} className="flex gap-2 overflow-x-auto pb-1">
           {CATEGORIES.map((item) => (
             <button
               key={item.id}
               type="button"
               aria-pressed={item.id === category}
               onClick={() => onCategoryChange(item.id)}
-              className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-bold transition ${
+              className={`min-h-11 shrink-0 rounded-full px-4 text-xs font-bold transition ${
                 item.id === category
                   ? "bg-lime-300 text-zinc-950"
                   : "border border-white/10 text-zinc-400 hover:text-white"
@@ -89,16 +101,16 @@ export function ExerciseLibrary({
       )}
 
       {gears.length > 1 && (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" className="text-xs text-zinc-400">
             {shown.length} {shown.length === 1 ? "exercise" : "exercises"}
           </p>
-          <label className="flex items-center gap-2 text-xs text-zinc-400">
+          <label className="flex min-w-0 items-center gap-2 text-xs text-zinc-400">
             Equipment
             <select
               value={activeGear}
               onChange={(event) => setGear(event.target.value)}
-              className="min-h-10 rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-sm text-white outline-none focus:border-lime-300"
+              className="min-h-11 min-w-0 rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-sm text-white outline-none focus:border-lime-300"
             >
               <option value="">All</option>
               {gears.map((item) => (
@@ -132,7 +144,7 @@ export function ExerciseLibrary({
           return (
             <div
               key={exercise.id}
-              className={`group relative flex flex-col overflow-hidden rounded-2xl border transition ${
+              className={`group relative flex flex-col overflow-hidden rounded-2xl border transition [contain-intrinsic-size:auto_230px] [content-visibility:auto] ${
                 isChosen
                   ? "border-lime-300/60 bg-lime-300/[0.06]"
                   : "border-white/[0.07] bg-[#0c0f0d] hover:border-lime-300/40"
@@ -142,13 +154,11 @@ export function ExerciseLibrary({
                 type="button"
                 onClick={() => onPick(exercise.name)}
                 disabled={isChosen}
-                aria-label={`${isChosen ? "Added" : "Add"} ${exercise.name}`}
                 className="flex flex-1 flex-col text-left"
               >
                 <span className="relative block w-full bg-[#131714] p-2">
                   <ExerciseFigure
-                    figure={exercise.figure}
-                    label=""
+                    exercise={exercise}
                     className="w-full"
                   />
                   <span
@@ -164,9 +174,12 @@ export function ExerciseLibrary({
 
                 <span className="block p-3">
                   <span className="block text-sm font-semibold leading-5 text-white">
+                    <span className="sr-only">
+                      {isChosen ? "Added" : "Add"}{" "}
+                    </span>
                     {exercise.name}
                   </span>
-                  <span className="mt-1 block text-[11px] text-zinc-400">
+                  <span className="mt-1 block text-xs text-zinc-400">
                     {exercise.muscle} · {exercise.gear}
                   </span>
                 </span>
@@ -176,7 +189,7 @@ export function ExerciseLibrary({
                 type="button"
                 onClick={() => setDetails(exercise)}
                 aria-label={`How to do ${exercise.name}`}
-                className="absolute left-1 top-1 flex h-10 w-10 items-center justify-center rounded-full text-zinc-400 hover:text-lime-300"
+                className="absolute left-1 top-1 flex h-11 w-11 items-center justify-center rounded-full text-zinc-400 hover:text-lime-300"
               >
                 <Info size={17} />
               </button>
@@ -186,39 +199,10 @@ export function ExerciseLibrary({
       </div>
 
       {details && (
-        <Dialog
-          labelledBy="exercise-details"
+        <ExerciseGuideDialog
+          exercise={details}
           onClose={() => setDetails(null)}
-          className="max-w-md"
-        >
-          <h2 id="exercise-details" className="text-lg font-bold text-white">
-            {details.name}
-          </h2>
-          <p className="mt-1 text-xs font-semibold text-lime-300">
-            {details.muscle} · {details.gear}
-          </p>
-          <div className="mt-4 rounded-2xl bg-[#0c0f0d] p-4">
-            <ExerciseFigure
-              figure={details.figure}
-              label={`${details.name} from start to finish`}
-              animated
-              className="mx-auto w-full max-w-[260px]"
-            />
-          </div>
-          <p className="mt-4 text-sm leading-6 text-zinc-300">{details.cue}</p>
-          <p className="mt-2 text-xs text-zinc-400">
-            Suggested: {details.sets} {details.sets === 1 ? "set" : "sets"} of{" "}
-            {details.reps} {details.timed ? "seconds" : "reps"}, {details.rest} s
-            rest
-          </p>
-          <div className="mt-5 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setDetails(null)}
-              className="min-h-11 flex-1 rounded-xl border border-white/10 text-sm text-zinc-300 hover:bg-white/5"
-            >
-              Close
-            </button>
+          action={
             <button
               type="button"
               disabled={chosen.has(details.name.toLowerCase())}
@@ -226,12 +210,12 @@ export function ExerciseLibrary({
                 onPick(details.name);
                 setDetails(null);
               }}
-              className="min-h-11 flex-1 rounded-xl bg-lime-300 text-sm font-bold text-zinc-950 hover:bg-lime-200 disabled:opacity-40"
+              className="min-h-12 flex-1 rounded-xl bg-lime-300 text-sm font-bold text-zinc-950 hover:bg-lime-200 disabled:opacity-40"
             >
-              Add to workout
+              {chosen.has(details.name.toLowerCase()) ? "Added" : "Add to workout"}
             </button>
-          </div>
-        </Dialog>
+          }
+        />
       )}
     </div>
   );

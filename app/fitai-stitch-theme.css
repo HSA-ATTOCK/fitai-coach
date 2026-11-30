@@ -112,3 +112,35 @@ body[data-setup] .setup-hidden { display: none; }
 /* The box around a login field shows its focus, and has its own eye button. */
 .auth-input:focus-visible { outline: none; }
 .auth-input::-ms-reveal { display: none; }
+
+/* Feels like an app: no grey flash on tap, no wait for a double tap. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button, input, select, textarea, summary, label { touch-action: manipulation; }
+/* Keeps content clear of the notch and the home bar. */
+.safe-x { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+.safe-top { padding-top: env(safe-area-inset-top); }
+
+@layer base {
+  /* Room for a thumb. */
+  @media (pointer: coarse) {
+    button, select, summary, [role="button"] { min-height: 44px; }
+    summary { display: list-item; line-height: 44px; }
+    button.underline { min-height: 0; }
+  }
+}
+
+@media (pointer: coarse) {
+  /* iPhones zoom in on fields with smaller text. */
+  input:not([type="checkbox"], [type="radio"], [type="range"], .text-2xl), select, textarea { font-size: 16px; }
+  input[type="range"] { min-height: 44px; }
+  /* Rows that swipe sideways do not need a scroll bar. */
+  .overflow-x-auto { scrollbar-width: none; }
+  .overflow-x-auto::-webkit-scrollbar { display: none; }
+}
+
+@media (max-width: 639px) {
+  /* Dialogs slide up from the bottom, within reach of the thumb. */
+  dialog.sheet { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 1.5rem 1.5rem 0 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  dialog.sheet[open] { animation: sheet 0.22s ease-out; }
+  @keyframes sheet { from { transform: translateY(24px); opacity: 0; } }
+}

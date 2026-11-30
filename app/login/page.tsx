@@ -63,7 +63,7 @@ function LoginForm() {
 
   return (
     <AuthShell>
-      <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center py-8 text-[#e2e3e0]">
+      <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center py-8 text-[#e2e3e0]">
         <div className="w-full max-w-md">
           <section className="rounded-2xl border border-[#424935] bg-[#1a1c1b] p-6 shadow-xl sm:p-8">
             <h1 className="text-3xl font-extrabold tracking-tight">
@@ -114,7 +114,7 @@ function LoginForm() {
                 action={
                   <Link
                     href="/forgot-password"
-                    className="text-xs font-semibold text-[#b0f734] hover:underline"
+                    className="-my-3 inline-flex min-h-11 items-center text-xs font-semibold text-[#b0f734] hover:underline"
                   >
                     Forgot password?
                   </Link>

@@ -4,7 +4,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
   Dumbbell,
   LayoutDashboard,
   ChartNoAxesCombined,
@@ -16,7 +15,10 @@ import {
 import { Fragment, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
+import { AppMark } from "@/components/ui/app-mark";
 import { useChat } from "@/lib/chat/chat-store";
+import { forgetUser, offlineState } from "@/lib/offline/offline";
+import { isPublicPath } from "@/lib/public-paths";
 import { createClient } from "@/lib/supabase/client";
 
 const links = [
@@ -51,9 +53,9 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
             aria-current={active ? "page" : undefined}
             className={`${
               mobile
-                ? "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px]"
+                ? "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] select-none active:scale-95"
                 : "flex items-center gap-3 rounded-xl px-4 py-3 text-sm"
-            } transition-colors ${
+            } transition ${
               active
                 ? "bg-lime-300 font-semibold text-zinc-950"
                 : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
@@ -68,23 +70,12 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
   );
 }
 
-// Pages for visitors, shown without the app navigation.
-const PUBLIC_PATHS = [
-  "/",
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/reset-password",
-  "/verify-email",
-  "/two-factor",
-];
-
 export function AppShell({ children }: { children: ReactNode }) {
   const { accountEpoch } = useChat();
   // The live workout gets the whole screen. Only classes change, so pages
   // are not remounted.
   const pathname = usePathname();
-  const isPublic = PUBLIC_PATHS.includes(pathname);
+  const isPublic = isPublicPath(pathname);
   const focused = pathname === "/workout" || isPublic;
 
   const [user, setUser] = useState<User | null>(null);
@@ -106,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       // Also covers signing out in another tab and expired sessions.
       if (
         event === "SIGNED_OUT" &&
-        !PUBLIC_PATHS.includes(window.location.pathname)
+        !isPublicPath(window.location.pathname)
       ) {
         window.location.replace("/login");
       }
@@ -176,6 +167,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   async function handleLogout() {
     if (loggingOut) return;
 
+    const { pending } = offlineState();
+    if (
+      pending > 0 &&
+      !window.confirm(
+        `${pending} ${pending === 1 ? "entry is" : "entries are"} not sent yet and will be lost. Log out anyway?`,
+      )
+    ) {
+      return;
+    }
+
     setLoggingOut(true);
 
     try {
@@ -184,10 +185,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       if (error) {
         console.error("Logout failed:", error);
-        alert("Unable to log out. Please try again.");
+        alert("Unable to log out. Check your connection and try again.");
         return;
       }
 
+      if (user) await forgetUser(user.id);
       setUser(null);
       setDisplayName("My Account");
       setInitial("U");
@@ -204,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#080a09] text-[#f4f7f3]">
+    <div className="min-h-dvh bg-[#080a09] text-[#f4f7f3]">
       <a
         href="#content"
         className="sr-only z-[100] rounded-lg bg-lime-300 px-4 py-2 font-bold text-zinc-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -216,9 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col border-r border-white/5 bg-[#0d0f0e] px-4 py-6 ${focused ? "" : "md:flex"}`}
       >
         <Link href="/" className="mb-5 flex items-center gap-3 px-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-300 text-zinc-950">
-            <Activity size={23} />
-          </span>
+          <AppMark className="h-10 w-10 rounded-xl" />
 
           <span>
             <strong className="block text-lg">FitAI Coach</strong>
@@ -273,17 +273,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <div className={`min-h-screen ${focused ? "" : "md:pl-[250px]"}`}>
+      <div className={`min-h-dvh ${focused ? "" : "md:pl-[250px]"}`}>
         {/* Header */}
         <header
-          className={`sticky top-0 z-30 h-16 items-center justify-between border-b border-white/5 bg-[#080a09]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8 ${
+          className={`safe-x safe-top sticky top-0 z-30 min-h-16 items-center justify-between border-b border-white/5 bg-[#080a09]/90 backdrop-blur-xl sm:px-6! lg:px-8! ${
             isPublic ? "flex" : focused ? "hidden" : "flex md:hidden"
           }`}
         >
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-lime-300 text-zinc-950">
-              <Activity size={19} aria-hidden="true" />
-            </span>
+          <Link
+            href={user ? "/dashboard" : "/"}
+            className="flex min-h-11 items-center gap-2"
+          >
+            <AppMark className="h-9 w-9 rounded-[10px]" />
             <strong>FitAI Coach</strong>
           </Link>
 
@@ -294,7 +295,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {isPublic && (
                     <Link
                       href="/dashboard"
-                      className="flex min-h-10 items-center rounded-xl bg-lime-300 px-4 text-sm font-bold text-zinc-950 hover:bg-lime-200"
+                      className="flex min-h-11 items-center rounded-xl bg-lime-300 px-4 text-sm font-bold text-zinc-950 hover:bg-lime-200"
                     >
                       Dashboard
                     </Link>
@@ -304,7 +305,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     onClick={handleLogout}
                     disabled={loggingOut}
                     aria-label={`Log out ${displayName}`}
-                    className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
+                    className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
                   >
                     <LogOut size={16} aria-hidden="true" />
                     <span className="hidden sm:inline">Log out</span>
@@ -314,13 +315,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <>
                   <Link
                     href="/login"
-                    className="flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-zinc-200 hover:bg-zinc-800"
+                    className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-zinc-200 hover:bg-zinc-800"
                   >
                     Log in
                   </Link>
                   <Link
                     href="/signup"
-                    className="flex min-h-10 items-center rounded-xl bg-lime-300 px-4 text-sm font-bold text-zinc-950 hover:bg-lime-200"
+                    className="flex min-h-11 items-center rounded-xl bg-lime-300 px-4 text-sm font-bold text-zinc-950 hover:bg-lime-200"
                   >
                     Sign up
                   </Link>
@@ -333,7 +334,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Page Content */}
         <main
           id="content"
-          className="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 md:pb-8"
+          className={`safe-x mx-auto w-full max-w-[1600px] pt-5 sm:px-6! md:pb-8 lg:px-8! ${
+            focused
+              ? "pb-[calc(2rem+env(safe-area-inset-bottom))]"
+              : "pb-[calc(6.5rem+env(safe-area-inset-bottom))]"
+          }`}
         >
           {/* Remount pages when the account is left: the router can keep
               visited pages and their state alive between navigations. */}

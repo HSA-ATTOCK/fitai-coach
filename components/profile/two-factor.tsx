@@ -162,7 +162,7 @@ export function TwoFactor() {
                 setRemoving(factor);
               }}
               aria-label={`Remove ${factor.name}`}
-              className="min-h-10 shrink-0 rounded-lg px-3 text-xs font-bold text-zinc-400 hover:text-red-300"
+              className="min-h-11 shrink-0 rounded-lg px-3 text-xs font-bold text-zinc-400 hover:text-red-300"
             >
               Remove
             </button>

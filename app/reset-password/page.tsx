@@ -96,7 +96,7 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthShell>
-      <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center py-8 text-[#e2e3e0]">
+      <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center py-8 text-[#e2e3e0]">
         <div className="w-full max-w-md">
           <section className="rounded-2xl border border-[#424935] bg-[#1a1c1b] p-6 shadow-2xl sm:p-8">
             <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#b0f734]/20 bg-[#b0f734]/10 text-[#b0f734]">
@@ -193,7 +193,7 @@ export default function ResetPasswordPage() {
             {!success && (
               <Link
                 href="/login"
-                className="mt-7 flex items-center justify-center gap-2 text-sm text-[#a4ada5] transition hover:text-white"
+                className="mt-7 flex min-h-11 items-center justify-center gap-2 text-sm text-[#a4ada5] transition hover:text-white"
               >
                 <ArrowLeft size={15} />
                 Back to Login

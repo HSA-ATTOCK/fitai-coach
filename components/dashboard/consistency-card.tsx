@@ -111,7 +111,7 @@ export function ConsistencyCard() {
             <li key={key}>
               <span
                 aria-hidden="true"
-                className="text-[10px] font-semibold text-zinc-400"
+                className="text-xs font-semibold text-zinc-400"
               >
                 {name.slice(0, 1)}
               </span>
@@ -138,7 +138,7 @@ export function ConsistencyCard() {
           );
         })}
       </ol>
-      <p className="mt-3 text-[11px] text-zinc-400">
+      <p className="mt-3 text-xs text-zinc-400">
         Filled: activity or workout. Outlined: food, water or weight logged.
       </p>
     </Card>

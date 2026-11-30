@@ -75,7 +75,7 @@ export default function VerifyEmailPage() {
           </p>
 
           <div className="mt-6 rounded-xl border border-[#424935] bg-[#121413] p-4">
-            <p className="text-xs text-[#737d73]">
+            <p className="text-xs text-[#a4ada5]">
               Confirmation email address
             </p>
             <p className="mt-1 break-all text-sm font-semibold text-white">
@@ -125,7 +125,7 @@ export default function VerifyEmailPage() {
 
           <div className="mt-6 flex items-start gap-3 rounded-xl bg-[#121413] p-4">
             <ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#b0f734]" />
-            <p className="text-xs leading-5 text-[#737d73]">
+            <p className="text-xs leading-5 text-[#a4ada5]">
               If you don&apos;t see the email, check your spam folder. The
               confirmation link will take you back to FitAI Coach.
             </p>
@@ -133,7 +133,7 @@ export default function VerifyEmailPage() {
 
           <Link
             href="/signup"
-            className="mt-7 flex items-center justify-center gap-2 text-sm text-[#a4ada5] transition hover:text-white"
+            className="mt-7 flex min-h-11 items-center justify-center gap-2 text-sm text-[#a4ada5] transition hover:text-white"
           >
             <ArrowLeft size={15} />
             Back to Sign Up

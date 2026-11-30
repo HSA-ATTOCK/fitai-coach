@@ -9,6 +9,7 @@ import {
   Utensils,
 } from "lucide-react";
 
+import { InstallButton } from "@/components/pwa/install-app";
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
 import { CATEGORIES, EXERCISES } from "@/lib/workout/exercises";
 
@@ -55,8 +56,8 @@ const features = [
 
 export default function Home() {
   return (
-    <div className="mx-auto max-w-6xl space-y-12 py-6 sm:py-10">
-      <section className="relative overflow-hidden rounded-3xl border border-lime-300/15 bg-gradient-to-br from-lime-300/10 via-[#151a15] to-[#101211] p-7 sm:p-12">
+    <div className="mx-auto max-w-6xl space-y-12 py-2 sm:py-10">
+      <section className="relative overflow-hidden rounded-3xl border border-lime-300/15 bg-gradient-to-br from-lime-300/10 via-[#151a15] to-[#101211] p-6 sm:p-12">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-300/10 blur-3xl" />
 
         <div className="relative max-w-3xl">
@@ -75,20 +76,22 @@ export default function Home() {
             one place.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
               href="/signup"
-              className="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-3 font-semibold text-zinc-950 transition hover:bg-lime-200"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-lime-300 px-5 py-3 font-semibold text-zinc-950 transition hover:bg-lime-200"
             >
               Get started <ArrowRight size={18} aria-hidden="true" />
             </Link>
 
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 font-medium text-white transition hover:bg-white/10"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 font-medium text-white transition hover:bg-white/10"
             >
               Open dashboard
             </Link>
+
+            <InstallButton />
           </div>
         </div>
       </section>
@@ -111,8 +114,7 @@ export default function Home() {
               >
                 {exercise && (
                   <ExerciseFigure
-                    figure={exercise.figure}
-                    label=""
+                    exercise={exercise}
                     className="mx-auto w-full max-w-[130px]"
                   />
                 )}
@@ -150,7 +152,7 @@ export default function Home() {
 
                 <Link
                   href={feature.href}
-                  className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-lime-300 hover:text-lime-200"
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-lime-300 hover:text-lime-200"
                 >
                   {feature.label} <ArrowRight size={16} aria-hidden="true" />
                 </Link>

@@ -30,7 +30,7 @@ export function NumberField({
   }
 
   const button =
-    "flex h-11 w-9 shrink-0 items-center justify-center text-zinc-400 hover:text-lime-300";
+    "flex h-11 w-9 min-w-7 items-center justify-center text-zinc-400 hover:text-lime-300";
 
   return (
     <div className="flex min-w-0 items-center rounded-xl border border-white/10 bg-[#151916] focus-within:border-lime-300">
@@ -55,7 +55,7 @@ export function NumberField({
           if (raw.trim() && Number.isFinite(parsed)) commit(parsed);
         }}
         onBlur={() => setText(null)}
-        className="h-11 w-full min-w-0 bg-transparent text-center text-sm font-bold tabular-nums text-white outline-none"
+        className="h-11 w-full min-w-9 flex-1 bg-transparent text-center text-sm font-bold tabular-nums text-white outline-none"
       />
       <button
         type="button"

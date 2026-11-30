@@ -120,7 +120,7 @@ export default function ForgotPasswordPage() {
                 <div className="mt-7 border-t border-white/10 pt-6 text-center">
                   <Link
                     href="/login"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-gray-400 transition hover:text-[#B7FF3C]"
+                    className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-gray-400 transition hover:text-[#B7FF3C]"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Back to Login

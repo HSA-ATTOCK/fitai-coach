@@ -75,6 +75,18 @@ const [dateRange, setDateRange] = useState<DateRange>(30);
 const today = useToday();
 
   const [photoOpen, setPhotoOpen] = useState(false);
+  // The app icon's "Meal photo" shortcut.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("photo") !== "1") return;
+
+    const timer = window.setTimeout(() => {
+      window.history.replaceState(null, "", window.location.pathname);
+      setPhotoOpen(true);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const [confirmId, setConfirmId] = useState<string | null>(null);
 const [editingEntry, setEditingEntry] = useState<FoodEntry | null>(null);
 const [expandedMealId, setExpandedMealId] = useState<string | null>(null);
@@ -345,7 +357,7 @@ const filtered = useMemo(
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
         <PrimaryButton onClick={() => setPhotoOpen(true)}>
           <Camera size={16} /> Meal photo
         </PrimaryButton>
@@ -385,8 +397,8 @@ const filtered = useMemo(
                 {unit}
               </span>
             </p>
-            <p className="mt-1 text-[10px] text-zinc-400">
-              Filtered saved meals
+            <p className="mt-1 text-xs text-zinc-400">
+              In the list below
             </p>
           </Card>
         ))}
@@ -400,7 +412,7 @@ const filtered = useMemo(
 />
 
 {/* Date range filters */}
-<div className="flex flex-wrap gap-2">
+<div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
   {(
     [
       { days: 1, label: "Today" },
@@ -414,7 +426,7 @@ const filtered = useMemo(
       type="button"
       onClick={() => setDateRange(days)}
       aria-pressed={dateRange === days}
-      className={`min-h-10 rounded-xl px-4 text-xs font-bold transition-colors ${
+      className={`min-h-11 rounded-xl px-1 text-xs font-bold sm:px-4 transition-colors ${
         dateRange === days
           ? "bg-lime-300 text-zinc-950"
           : "border border-white/10 bg-zinc-900 text-zinc-400 hover:text-white"
@@ -451,7 +463,7 @@ const filtered = useMemo(
                 key={item}
                 type="button"
                 onClick={() => setCategory(item)}
-                className={`min-h-10 shrink-0 rounded-xl px-3 text-xs font-medium ${
+                className={`min-h-11 shrink-0 rounded-xl px-3 text-xs font-medium ${
                   category === item
                     ? "bg-lime-300 text-zinc-950"
                     : "border border-white/10 bg-zinc-900 text-zinc-400 hover:text-white"
@@ -488,7 +500,7 @@ const filtered = useMemo(
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-semibold">{entry.name}</h3>
 
-              <span className="rounded-full bg-zinc-800 px-2 py-1 text-[10px] text-zinc-400">
+              <span className="rounded-full bg-zinc-800 px-2 py-1 text-xs text-zinc-400">
                 {entry.category}
               </span>
             </div>
@@ -522,15 +534,15 @@ const filtered = useMemo(
           </div>
 
           {/* Meal actions */}
-          <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
+          <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:self-center">
             <button
               type="button"
               onClick={() =>
                 setExpandedMealId(isExpanded ? null : entry.id)
               }
               aria-expanded={isExpanded}
-              aria-label={`${isExpanded ? "Hide" : "Show"} ingredients for ${entry.name}`}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
+              aria-label={`Ingredients of ${entry.name}`}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
             >
               Ingredients
               <ChevronDown
@@ -544,8 +556,8 @@ const filtered = useMemo(
             <button
               type="button"
               onClick={() => logAgain(entry)}
-              aria-label={`Log ${entry.name} again`}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
+              aria-label={`Again: log ${entry.name}`}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
             >
               <Repeat2 size={14} />
               Again
@@ -555,7 +567,7 @@ const filtered = useMemo(
               type="button"
               onClick={() => setEditingEntry({ ...entry })}
               aria-label={`Edit ${entry.name}`}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
             >
               <Pencil size={14} />
               Edit
@@ -564,8 +576,8 @@ const filtered = useMemo(
             <button
               type="button"
               onClick={() => setConfirmId(entry.id)}
-              aria-label={`Delete ${entry.name}`}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-red-400/30 hover:text-red-300"
+              aria-label={`Remove ${entry.name}`}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-red-400/30 hover:text-red-300"
             >
               <Trash2 size={14} />
               Remove
@@ -600,28 +612,28 @@ const filtered = useMemo(
 
                     <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                       <div>
-                        <p className="text-[10px] text-zinc-400">Calories</p>
+                        <p className="text-xs text-zinc-400">Calories</p>
                         <p className="mt-1 text-sm font-semibold text-white">
                           {ingredient.calories} kcal
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-[10px] text-zinc-400">Protein</p>
+                        <p className="text-xs text-zinc-400">Protein</p>
                         <p className="mt-1 text-sm font-semibold text-white">
                           {ingredient.protein}g
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-[10px] text-zinc-400">Carbs</p>
+                        <p className="text-xs text-zinc-400">Carbs</p>
                         <p className="mt-1 text-sm font-semibold text-white">
                           {ingredient.carbs}g
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-[10px] text-zinc-400">Fat</p>
+                        <p className="text-xs text-zinc-400">Fat</p>
                         <p className="mt-1 text-sm font-semibold text-white">
                           {ingredient.fat}g
                         </p>
@@ -630,7 +642,7 @@ const filtered = useMemo(
                       {EXTRA_NUTRIENTS.map(({ field, label, unit }) =>
                         ingredient[field] === undefined ? null : (
                           <div key={field}>
-                            <p className="text-[10px] text-zinc-400">{label}</p>
+                            <p className="text-xs text-zinc-400">{label}</p>
                             <p className="mt-1 text-sm font-semibold text-white">
                               {ingredient[field]}
                               {unit}
@@ -715,7 +727,7 @@ individual ingredient information.
                 onClick={() => !isSaving && setEditingEntry(null)}
                 disabled={isSaving}
                 aria-label="Close edit meal dialog"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white disabled:opacity-50"
               >
                 <X size={18} />
               </button>
@@ -827,7 +839,7 @@ individual ingredient information.
                               : Number(event.target.value),
                         })
                       }
-                      className="min-h-11 w-full rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-sm text-white outline-none focus:border-lime-300/50 read-only:text-zinc-500 read-only:focus:border-white/10"
+                      className="min-h-11 w-full rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-sm text-white outline-none focus:border-lime-300/50 read-only:text-zinc-400 read-only:focus:border-white/10"
                     />
                   </div>
                 ))}
@@ -862,7 +874,7 @@ individual ingredient information.
                               )
                             }
                             aria-label={`Remove ${ingredient.name}`}
-                            className="shrink-0 text-zinc-400 hover:text-red-300"
+                            className="-my-2 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-zinc-400 hover:text-red-300"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -879,7 +891,7 @@ individual ingredient information.
                           ).map(([field, label]) => (
                             <label
                               key={field}
-                              className="text-[10px] text-zinc-400"
+                              className="text-xs text-zinc-400"
                             >
                               {label}
                               <input
@@ -904,7 +916,7 @@ individual ingredient information.
                                     ),
                                   )
                                 }
-                                className="mt-1 min-h-9 w-full rounded-lg border border-white/10 bg-[#151916] px-2 text-sm text-white outline-none focus:border-lime-300/50"
+                                className="mt-1 min-h-11 w-full rounded-lg border border-white/10 bg-[#151916] px-2 text-sm text-white outline-none focus:border-lime-300/50"
                               />
                             </label>
                           ))}
@@ -956,12 +968,12 @@ individual ingredient information.
               This meal will be permanently removed from your food history.
             </p>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
               <button
                 type="button"
                 onClick={() => setConfirmId(null)}
                 disabled={isDeleting}
-                className="min-h-10 rounded-lg border border-white/10 px-4 text-sm disabled:opacity-50"
+                className="min-h-11 rounded-lg border border-white/10 px-4 text-sm disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -970,7 +982,7 @@ individual ingredient information.
                 type="button"
                 onClick={handleDeleteMeal}
                 disabled={isDeleting}
-                className="min-h-10 rounded-lg bg-red-400 px-4 text-sm font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-lg bg-red-400 px-4 text-sm font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isDeleting ? "Removing..." : "Remove"}
               </button>

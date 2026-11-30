@@ -72,7 +72,7 @@ export function TargetCalculator({
               ["Water", `${targets.water} ml`],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-[#0b0e0c] p-3">
-                <dt className="text-[10px] text-zinc-400">{label}</dt>
+                <dt className="text-xs text-zinc-400">{label}</dt>
                 <dd className="mt-1 text-sm font-bold text-white">{value}</dd>
               </div>
             ))}
@@ -93,7 +93,7 @@ export function TargetCalculator({
         </>
       )}
 
-      <p className="mt-3 text-[11px] leading-4 text-zinc-400">
+      <p className="mt-3 text-xs leading-4 text-zinc-400">
         An estimate, not medical advice. Don&apos;t use it if you are pregnant,
         have a medical condition or a history of disordered eating.
       </p>

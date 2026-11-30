@@ -691,7 +691,7 @@ export default function FitnessOnboarding({
   }
 
   return (
-    <div className="mx-auto flex min-h-[80vh] w-full max-w-3xl items-center px-4 py-8">
+    <div className="mx-auto flex min-h-[80vh] w-full max-w-3xl items-center py-2 sm:px-4 sm:py-8">
       <section className="w-full overflow-hidden rounded-3xl border border-white/10 bg-[#111713] shadow-2xl">
         <div className="border-b border-white/10 p-5 sm:p-7">
           <div className="flex items-center gap-3">
@@ -1138,7 +1138,7 @@ function ReviewItem({
         onClick={onEdit}
         disabled={disabled}
         aria-label={`Edit ${label}`}
-        className="min-h-10 shrink-0 rounded-lg px-3 text-xs font-bold text-lime-300 hover:bg-lime-300/10 disabled:opacity-40"
+        className="min-h-11 shrink-0 rounded-lg px-3 text-xs font-bold text-lime-300 hover:bg-lime-300/10 disabled:opacity-40"
       >
         Edit
       </button>

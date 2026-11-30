@@ -91,6 +91,9 @@ export function AuthField({
           id={id}
           type={type === "password" && visible ? "text" : type}
           autoComplete={autoComplete}
+          // Phones must not capitalise or correct these.
+          autoCapitalize={type === "text" ? "words" : "none"}
+          spellCheck={false}
           required
           aria-invalid={invalid}
           aria-describedby={statusId}
