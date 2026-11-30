@@ -27,8 +27,9 @@ row-level security that limits users to their own rows.
 | `workout_exercises`, `workout_sets` | What was done in a workout |
 | `workout_plans` | Saved plans |
 
-Only `workout_plans` has a migration here so far. The other tables already
-exist in the project's database.
+The migrations here add `workout_plans` and tighten access rules. The other
+tables were created directly in the project's database, so a new project needs
+them first.
 
 ## Commands
 

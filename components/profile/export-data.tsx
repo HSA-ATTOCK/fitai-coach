@@ -16,6 +16,8 @@ const TABLES = [
   ["workout_exercises", "user_id"],
   ["workout_sets", "user_id"],
   ["workout_plans", "user_id"],
+  ["fitness_goals", "user_id"],
+  ["fitness_onboarding", "user_id"],
 ] as const;
 
 const PAGE = 1000;
@@ -35,7 +37,7 @@ export function ExportData() {
         .from(table)
         .select("*")
         .eq(owner, userId)
-        .order("id")
+        .order(table === "fitness_onboarding" ? "user_id" : "id")
         .range(rows.length, rows.length + PAGE - 1);
 
       // The plans table may not have been created yet.

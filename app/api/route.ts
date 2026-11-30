@@ -15,7 +15,10 @@ export async function GET() {
       error?.code === "42P01" ||
       error?.code === "PGRST205";
 
-    if (error && !missingTable) {
+    // Visitors have no table access, so being refused still proves a connection.
+    const refused = error?.code === "42501";
+
+    if (error && !missingTable && !refused) {
       throw error;
     }
 
@@ -23,7 +26,7 @@ export async function GET() {
       success: true,
       message: missingTable
         ? "Supabase connected successfully. Profiles table is not created yet."
-        : "Supabase connected successfully and profiles table is accessible.",
+        : "Supabase connected successfully.",
     });
   } catch (error) {
     console.error("Supabase connection error:", error);
