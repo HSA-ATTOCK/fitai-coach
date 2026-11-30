@@ -13,7 +13,10 @@ export type Equipment =
   | "bar"
   | "backBar"
   | "hipBar"
-  | "footPad";
+  | "footPad"
+  | "footBall"
+  | "footBand"
+  | "wheel";
 
 export interface Pose {
   hip: Point;
@@ -37,6 +40,8 @@ export interface Figure {
   equipment?: Equipment;
   /** Where a cable is attached. In the front view it is mirrored. */
   cable?: Point;
+  /** Both hands hold the same cable, so it is not mirrored. */
+  oneCable?: boolean;
   /** SVG path data for benches, boxes and bars. */
   props?: string;
 }

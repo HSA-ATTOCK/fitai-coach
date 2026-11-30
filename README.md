@@ -50,7 +50,7 @@ them first.
   in Supabase.
 - Workouts in progress are kept in the browser, per account, until saved.
 - Exercise drawings are generated from joint positions in
-  `lib/workout/exercises.ts`.
+  `lib/workout/exercises.ts` and `lib/workout/more-exercises.ts`.
 - The AI limit in `app/api/chat` (15 messages a minute, 200 a day per user) is
   counted per server instance.
 - Use npm 11 when changing dependencies: npm 9 removes `libc` fields from the

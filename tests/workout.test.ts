@@ -6,6 +6,7 @@ import {
   TEMPLATES,
   exerciseById,
 } from "@/lib/workout/exercises";
+import { MORE_EXERCISES } from "@/lib/workout/more-exercises";
 import { buildSkeleton } from "@/lib/workout/figure";
 import {
   completeSet,
@@ -41,6 +42,23 @@ describe("exercise library", () => {
     );
     for (const category of CATEGORIES) {
       expect(EXERCISES.some((item) => item.category === category.id)).toBe(true);
+    }
+  });
+
+  it("keeps hands and feet within reach", () => {
+    for (const { name, figure } of MORE_EXERCISES) {
+      for (const pose of [figure.start, figure.finish]) {
+        for (const hand of [pose.hand, pose.hand2]) {
+          if (hand) expect(Math.hypot(...hand), `${name} hand`).toBeLessThan(28.5);
+        }
+        for (const foot of [pose.foot, pose.foot2]) {
+          if (!foot || figure.view === "front") continue;
+          expect(
+            Math.hypot(foot[0] - pose.hip[0], foot[1] - pose.hip[1]),
+            `${name} foot`,
+          ).toBeLessThan(40);
+        }
+      }
     }
   });
 

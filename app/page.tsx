@@ -97,7 +97,7 @@ export default function Home() {
         <h2 className="text-2xl font-bold sm:text-3xl">
           Train any muscle group
         </h2>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-3 gap-3">
           {CATEGORIES.map((category) => {
             const exercise = EXERCISES.find(
               (item) => item.category === category.id,
@@ -107,7 +107,7 @@ export default function Home() {
               <Link
                 key={category.id}
                 href={`/exercise/build?category=${category.id}`}
-                className="rounded-2xl border border-white/[0.07] bg-[#111512] p-4 text-center transition hover:border-lime-300/40"
+                className="rounded-2xl border border-white/[0.07] bg-[#111512] p-3 text-center sm:p-4 transition hover:border-lime-300/40"
               >
                 {exercise && (
                   <ExerciseFigure

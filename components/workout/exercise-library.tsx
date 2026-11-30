@@ -27,16 +27,23 @@ export function ExerciseLibrary({
 }) {
   const [search, setSearch] = useState("");
   const [details, setDetails] = useState<ExerciseInfo | null>(null);
+  const [gear, setGear] = useState("");
   const query = search.trim().toLowerCase();
   const chosen = new Set(selected.map((name) => name.toLowerCase()));
 
-  const shown = EXERCISES.filter((exercise) =>
+  const matches = EXERCISES.filter((exercise) =>
     query
       ? `${exercise.name} ${exercise.muscle} ${exercise.gear}`
           .toLowerCase()
           .includes(query)
       : exercise.category === category,
   );
+  const gears = [...new Set(matches.map((exercise) => exercise.gear))];
+  // A choice that this list does not have is ignored, not forgotten.
+  const activeGear = gears.includes(gear) ? gear : "";
+  const shown = activeGear
+    ? matches.filter((exercise) => exercise.gear === activeGear)
+    : matches;
 
   const exactMatch = EXERCISES.some(
     (exercise) => exercise.name.toLowerCase() === query,
@@ -78,6 +85,29 @@ export function ExerciseLibrary({
               {item.name}
             </button>
           ))}
+        </div>
+      )}
+
+      {gears.length > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <p role="status" className="text-xs text-zinc-400">
+            {shown.length} {shown.length === 1 ? "exercise" : "exercises"}
+          </p>
+          <label className="flex items-center gap-2 text-xs text-zinc-400">
+            Equipment
+            <select
+              value={activeGear}
+              onChange={(event) => setGear(event.target.value)}
+              className="min-h-10 rounded-xl border border-white/10 bg-[#0c0f0d] px-3 text-sm text-white outline-none focus:border-lime-300"
+            >
+              <option value="">All</option>
+              {gears.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       )}
 

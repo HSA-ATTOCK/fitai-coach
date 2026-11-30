@@ -192,7 +192,7 @@ export function WorkoutHub() {
         <h2 className="mb-4 text-base font-bold text-white">
           Choose a muscle group
         </h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {CATEGORIES.map((category) => {
             const items = EXERCISES.filter(
               (exercise) => exercise.category === category.id,
@@ -202,7 +202,7 @@ export function WorkoutHub() {
               <Link
                 key={category.id}
                 href={`/exercise/build?category=${category.id}`}
-                className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111512] transition hover:border-lime-300/40"
+                className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111512] transition last:col-span-2 hover:border-lime-300/40 md:last:col-span-1"
               >
                 <div className="bg-[#151a16] px-6 pt-2">
                   <ExerciseFigure

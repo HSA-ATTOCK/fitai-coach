@@ -145,7 +145,7 @@ function EquipmentLayer({
       {figure.cable &&
         hands.map(([from, to], i) => {
           const [x, y] = figure.cable!;
-          const anchor: Point = front && i === 1 ? [120 - x, y] : [x, y];
+          const anchor: Point = front && i === 1 && !figure.oneCable ? [120 - x, y] : [x, y];
 
           return (
             <Line
@@ -216,6 +216,38 @@ function EquipmentLayer({
           fill="#1d231e"
           stroke={ACCENT}
           strokeWidth={2}
+          animated={animated}
+        />
+      )}
+
+      {kind === "footBall" && (
+        <Dot
+          from={shift(last(a.legs[0]), 0, 8)}
+          to={shift(last(b.legs[0]), 0, 8)}
+          r={8}
+          fill="#1d231e"
+          stroke={ACCENT}
+          strokeWidth={2}
+          animated={animated}
+        />
+      )}
+      {kind === "footBand" && (
+        <Line
+          from={[shift(last(a.legs[0]), 0, -6), shift(last(a.legs[1]), 0, -6)]}
+          to={[shift(last(b.legs[0]), 0, -6), shift(last(b.legs[1]), 0, -6)]}
+          stroke={ACCENT}
+          strokeWidth={2.2}
+          animated={animated}
+        />
+      )}
+      {kind === "wheel" && (
+        <Dot
+          from={hands[0][0]}
+          to={hands[0][1]}
+          r={5}
+          fill="#1d231e"
+          stroke={ACCENT}
+          strokeWidth={2.5}
           animated={animated}
         />
       )}

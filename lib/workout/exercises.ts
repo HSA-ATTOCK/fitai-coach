@@ -1,116 +1,28 @@
-import type { Equipment, Figure, Point, Pose } from "@/lib/workout/figure";
+import {
+  CATEGORIES,
+  type CategoryId,
+  curl,
+  ex,
+  FLAT,
+  FLAT_BENCH,
+  FLOOR,
+  FRONT,
+  FRONT_SEAT,
+  front,
+  HEAVY,
+  HOLD,
+  incline,
+  PLANK,
+  SEAT,
+  SHORT,
+  side,
+  squat,
+  STAND,
+  type ExerciseInfo,
+} from "@/lib/workout/exercise-builder";
+import { MORE_EXERCISES } from "@/lib/workout/more-exercises";
 
-export const CATEGORIES = [
-  { id: "chest", name: "Chest", description: "Presses, flyes and push-ups" },
-  { id: "back", name: "Back", description: "Pulls, rows and deadlifts" },
-  { id: "shoulders", name: "Shoulders", description: "Presses and raises" },
-  { id: "arms", name: "Arms", description: "Biceps and triceps" },
-  { id: "lower", name: "Lower Body", description: "Quads, hamstrings, glutes, calves" },
-  { id: "core", name: "Core", description: "Abs and obliques" },
-  { id: "full", name: "Full Body", description: "Compound, whole-body moves" },
-  { id: "cardio", name: "Cardio", description: "Conditioning and warm-up" },
-] as const;
-
-export type CategoryId = (typeof CATEGORIES)[number]["id"];
-
-export interface ExerciseInfo {
-  id: string;
-  name: string;
-  category: CategoryId;
-  muscle: string;
-  gear: string;
-  cue: string;
-  figure: Figure;
-  sets: number;
-  /** Repetitions, or seconds when `timed`. */
-  reps: number;
-  rest: number;
-  timed: boolean;
-}
-
-type Options = Partial<Pick<ExerciseInfo, "sets" | "reps" | "rest" | "timed">>;
-
-function ex(
-  category: CategoryId,
-  name: string,
-  muscle: string,
-  gear: string,
-  figure: Figure,
-  cue: string,
-  options: Options = {},
-): ExerciseInfo {
-  return {
-    id: name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, ""),
-    name,
-    category,
-    muscle,
-    gear,
-    cue,
-    figure,
-    sets: 3,
-    reps: 10,
-    rest: 90,
-    timed: false,
-    ...options,
-  };
-}
-
-const side = (
-  start: Pose,
-  finish: Partial<Pose>,
-  equipment: Equipment = "none",
-  props?: string,
-  cable?: Point,
-): Figure => ({
-  view: "side",
-  start,
-  finish: { ...start, ...finish },
-  equipment,
-  props,
-  cable,
-});
-
-const front = (
-  start: Pose,
-  finish: Partial<Pose>,
-  equipment: Equipment = "none",
-  props?: string,
-  cable?: Point,
-): Figure => ({ ...side(start, finish, equipment, props, cable), view: "front" });
-
-// Reusable positions
-const STAND: Pose = { hip: [58, 55], hand: [2, 26], foot: [58, 92] };
-const FRONT: Pose = { hip: [60, 56], hand: [2, 26], foot: [8, 92] };
-const FRONT_SEAT: Pose = { hip: [60, 68], hand: [5, -6], foot: [17, 92] };
-const FLAT: Pose = { hip: [68, 61], torso: -90, hand: [0, -26], foot: [82, 92] };
-const FLAT_BENCH = "M30 69H76M40 69V94M68 69V94";
-const SEAT = "M48 73H72M60 73V94";
-const PLANK: Pose = { hip: [52, 75], torso: 72, hand: [0, 25], foot: [15, 90] };
-const FLOOR: Pose = { hip: [58, 86], torso: -90, hand: [-5, -7], foot: [80, 92] };
-
-const incline = (equipment: Equipment, hand: Point, finishHand: Point) =>
-  side(
-    { hip: [64, 72], torso: -48, hand, foot: [84, 92] },
-    { hand: finishHand },
-    equipment,
-    "M74 81H58L34 57M62 82V94M44 70V94",
-  );
-
-const squat = (equipment: Equipment, hand: Point) =>
-  side(
-    { hip: [58, 55], torso: 4, hand, foot: [58, 92] },
-    { hip: [42, 74], torso: 38 },
-    equipment,
-  );
-
-const curl = (equipment: Equipment) => side(STAND, { hand: [14, 6] }, equipment);
-
-const SHORT = { reps: 12, rest: 60 };
-const HEAVY = { reps: 8, rest: 120 };
-const HOLD = { reps: 30, rest: 45, timed: true };
+export { CATEGORIES, type CategoryId, type ExerciseInfo };
 
 export const EXERCISES: ExerciseInfo[] = [
   // Chest
@@ -202,6 +114,8 @@ export const EXERCISES: ExerciseInfo[] = [
   ex("cardio", "Squat Jumps", "Legs", "Bodyweight", side({ hip: [44, 74], torso: 36, hand: [-12, 20], foot: [58, 92] }, { hip: [58, 50], torso: 2, hand: [4, -26], foot: [58, 87] }), "Land softly into the next squat.", SHORT),
   ex("cardio", "Treadmill Run", "Conditioning", "Machine", side({ hip: [52, 52], torso: 8, hand: [12, 8], hand2: [-12, 14], foot: [68, 84], foot2: [30, 74] }, { hand: [-12, 14], hand2: [12, 8], foot: [30, 74], foot2: [68, 84] }, "none", "M16 91H92L100 40H88"), "Easy, even strides.", { sets: 1, reps: 600, rest: 60, timed: true }),
   ex("cardio", "Rowing Machine", "Conditioning", "Machine", side({ hip: [52, 78], torso: 18, hand: [24, 8], foot: [76, 84] }, { hip: [40, 78], torso: -18, hand: [8, 13] }, "bar", "M14 88H108M30 88V94M100 88V70", [104, 72]), "Legs, then back, then arms; reverse on return.", { sets: 1, reps: 600, rest: 60, timed: true }),
+
+  ...MORE_EXERCISES,
 ];
 
 const BY_ID = new Map(EXERCISES.map((exercise) => [exercise.id, exercise]));
@@ -225,4 +139,10 @@ export const TEMPLATES: { name: string; focus: string; exercises: string[] }[] =
   { name: "Full Body", focus: "One session, everything", exercises: ["goblet-squat", "dumbbell-chest-press", "one-arm-dumbbell-row", "dumbbell-shoulder-press", "plank"] },
   { name: "Home, No Equipment", focus: "Bodyweight only", exercises: ["jumping-jacks", "bodyweight-squat", "push-ups", "glute-bridge", "mountain-climbers"] },
   { name: "Core Finisher", focus: "Abs and obliques", exercises: ["plank", "crunches", "leg-raises", "russian-twists"] },
+  { name: "Upper Body", focus: "Chest, back, shoulders, arms", exercises: ["dumbbell-chest-press", "dumbbell-bent-over-row", "arnold-press", "ez-bar-curl", "rope-pushdown"] },
+  { name: "Glute Day", focus: "Glutes and hamstrings", exercises: ["hip-thrust", "dumbbell-romanian-deadlift", "reverse-lunges", "cable-glute-kickback", "hip-abduction-machine"] },
+  { name: "Dumbbells Only", focus: "Full body at home", exercises: ["dumbbell-squat", "dumbbell-floor-press", "dumbbell-bent-over-row", "dumbbell-shoulder-press", "dumbbell-deadlift"] },
+  { name: "Resistance Bands", focus: "Full body, small space", exercises: ["band-chest-press", "band-row", "band-shoulder-press", "lateral-band-walk", "band-curl"] },
+  { name: "Beginner, Low Impact", focus: "No jumping, easy start", exercises: ["march-in-place", "wall-push-ups", "bodyweight-squat", "bird-dog", "glute-bridge"] },
+  { name: "Full Stretch", focus: "Mobility and recovery", exercises: ["cat-cow", "downward-dog", "kneeling-hip-flexor-stretch", "seated-forward-fold", "cross-body-shoulder-stretch", "child-s-pose"] },
 ];
