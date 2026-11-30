@@ -7,6 +7,9 @@ import { formulaTargets } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
 import { needsSecondFactor } from "@/lib/supabase/mfa";
 
+// Long enough for a slow reply.
+export const maxDuration = 60;
+
 const checkMinute = createRateLimiter(20, 60 * 1000);
 const checkDay = createRateLimiter(100, 24 * 60 * 60 * 1000);
 // Both have a fallback, so a slow answer is not worth a long wait.

@@ -9,6 +9,9 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { needsSecondFactor } from "@/lib/supabase/mfa";
 
+// Long enough for a slow reply.
+export const maxDuration = 60;
+
 const checkMinute = createRateLimiter(15, 60 * 1000);
 const checkDay = createRateLimiter(200, 24 * 60 * 60 * 1000);
 
