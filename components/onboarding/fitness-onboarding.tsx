@@ -97,6 +97,9 @@ const fallbackQuestions: Record<string, string> = {
     "Do you have any dietary preferences? You can say no specific preference.",
 };
 
+// After this the prepared question is used instead.
+const QUESTION_WAIT_MS = 6000;
+
 async function fetchQuestion(
   field: string,
   answers: OnboardingAnswers,
@@ -107,12 +110,15 @@ async function fetchQuestion(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ field, answers, name }),
+      signal: AbortSignal.timeout(QUESTION_WAIT_MS),
     });
     const data: { question?: string } = await response.json();
 
     if (response.ok && data.question) return data.question;
   } catch (error) {
-    console.error("Onboarding question failed:", error);
+    if (!(error instanceof DOMException && error.name === "TimeoutError")) {
+      console.error("Onboarding question failed:", error);
+    }
   }
 
   return fallbackQuestions[field];
@@ -139,6 +145,8 @@ export default function FitnessOnboarding({
   // True from sending an answer until the next question is ready.
   const [waiting, setWaiting] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  // Questions requested early, so they are ready when they are needed.
+  const upcoming = useRef(new Map<string, Promise<string>>());
   const [calculating, setCalculating] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -195,11 +203,10 @@ export default function FitnessOnboarding({
       currentAnswers: OnboardingAnswers,
       currentMessages: Message[],
     ) => {
-      const question = await fetchQuestion(
-        steps[nextStep].field,
-        currentAnswers,
-        name,
-      );
+      const { field } = steps[nextStep];
+      const question = await (upcoming.current.get(field) ??
+        fetchQuestion(field, currentAnswers, name));
+      upcoming.current.delete(field);
 
       const nextMessages: Message[] = [
         ...currentMessages,
@@ -368,6 +375,22 @@ export default function FitnessOnboarding({
     calculateFitnessTargets,
     onComplete,
   ]);
+
+  // Ask for the next question while the current one is being answered.
+  useEffect(() => {
+    if (loading || waiting || editing) return;
+
+    const next = steps.find(
+      (step, index) => index > stepIndex && answers[step.field] === undefined,
+    );
+
+    if (next && !upcoming.current.has(next.field)) {
+      upcoming.current.set(
+        next.field,
+        fetchQuestion(next.field, answers, userName),
+      );
+    }
+  }, [loading, waiting, editing, stepIndex, answers, userName]);
 
   const firstUnanswered = (value: OnboardingAnswers) =>
     steps.findIndex((step) => value[step.field] === undefined);

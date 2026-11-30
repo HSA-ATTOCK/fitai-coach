@@ -1,8 +1,10 @@
 
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 
+import { buildReply, ReplyError, responseSchema } from "@/lib/chat/reply";
+import { partialText, type ChatEvent } from "@/lib/chat/stream";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { needsSecondFactor } from "@/lib/supabase/mfa";
@@ -22,123 +24,6 @@ const requestSchema = z.object({
     .max(20),
 });
 
-
-const responseSchema = {
-  type: "OBJECT",
-  properties: {
-    text: { type: "STRING" },
-    actionType: {
-      type: "STRING",
-      enum: ["none", "food", "water", "weight", "activity", "workout"],
-    },
-    foodName: { type: "STRING" },
-    mealCategory: {
-      type: "STRING",
-      enum: ["Breakfast", "Lunch", "Dinner", "Snack"],
-    },
-    notes: { type: "STRING" },
-    ingredients: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          name: { type: "STRING" },
-          portion: { type: "STRING" },
-          calories: { type: "NUMBER" },
-          protein: { type: "NUMBER" },
-          carbs: { type: "NUMBER" },
-          fat: { type: "NUMBER" },
-        },
-        required: [
-          "name",
-          "portion",
-          "calories",
-          "protein",
-          "carbs",
-          "fat",
-        ],
-      },
-    },
-    milliliters: { type: "NUMBER" },
-    weightKg: { type: "NUMBER" },
-    activityName: { type: "STRING" },
-    minutes: { type: "NUMBER" },
-    workoutName: { type: "STRING" },
-    exercises: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          exerciseName: { type: "STRING" },
-          sets: { type: "INTEGER" },
-          reps: { type: "INTEGER" },
-          weightKg: { type: "NUMBER" },
-          notes: { type: "STRING" },
-        },
-        required: [
-          "exerciseName",
-          "sets",
-          "reps",
-          "weightKg",
-          "notes",
-        ],
-      },
-    },
-  },
-  required: [
-    "text",
-    "actionType",
-    "foodName",
-    "mealCategory",
-    "notes",
-    "ingredients",
-    "milliliters",
-    "weightKg",
-    "activityName",
-    "minutes",
-    "workoutName",
-    "exercises",
-  ],
-};
-
-const ingredientSchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  portion: z.string().trim().min(1).max(100),
-  calories: z.number().finite().min(0).max(5000),
-  protein: z.number().finite().min(0).max(500),
-  carbs: z.number().finite().min(0).max(1000),
-  fat: z.number().finite().min(0).max(500),
-});
-
-const workoutExerciseSchema = z.object({
-  exerciseName: z.string().trim().min(1).max(100),
-  sets: z.number().int().min(1).max(100),
-  reps: z.number().int().min(1).max(1000),
-  weightKg: z.number().finite().min(0).max(1000),
-  notes: z.string().max(500),
-});
-
-const geminiResponseSchema = z.object({
-  text: z.string().min(1).max(2000),
-  actionType: z.enum([
-  "none",
-  "food",
-  "water",
-  "weight",
-  "activity",
-  "workout",
-]),
-  foodName: z.string(),
-  mealCategory: z.enum(["Breakfast", "Lunch", "Dinner", "Snack"]),
-  notes: z.string(),
-  ingredients: z.array(ingredientSchema).max(20),
-  milliliters: z.number().finite(),
-  weightKg: z.number().finite(),
-  activityName: z.string(),
-  minutes: z.number().finite(),
-  workoutName: z.string().max(100),
-exercises: z.array(workoutExerciseSchema).max(20),
-});
 
 export async function POST(request: Request) {
   try {
@@ -226,7 +111,7 @@ export async function POST(request: Request) {
       parts: [{ text: message.content }],
     }));
 
-    const result = await ai.models.generateContent({
+    const stream = await ai.models.generateContentStream({
       model: "gemini-3.8-flash",
       contents: conversation,
       config: {
@@ -350,206 +235,79 @@ Return two separate exercises:
 
 For normal conversation or clarification:
 - actionType = "none"
-- exercises must be an empty array.
-- workoutName must be an empty string.
 
-For normal conversation or clarification:
-- actionType = "none"
-- ingredients must be an empty array.
-- Use empty strings and zero values for unused fields.
+Leave out every field that the action does not need.
 
 Choose Breakfast, Lunch, Dinner or Snack for food based on context. If unclear, use Lunch.
 
 Keep responses friendly, concise and easy to understand.
+Write "text" first. Use at most three short sentences, unless the user asks for detail.
+Do not repeat the entry's numbers in "text". The app shows them for review.
+Keep "notes" under ten words.
 Write plain text without Markdown symbols.
         `,
         responseMimeType: "application/json",
         responseSchema,
-        temperature: 0.2,
+        // The default level is slower and not needed for these short answers.
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         httpOptions: { timeout: 30000 },
+        abortSignal: request.signal,
       },
     });
 
-    if (!result.text) {
-      throw new Error("AI returned an empty response.");
-    }
+    const encoder = new TextEncoder();
 
-    let rawResponse: unknown;
+    // The text is sent while it is written. The entry is sent at the end, once
+    // the whole reply has been checked.
+    const responseBody = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (event: ChatEvent) =>
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
 
-    try {
-      rawResponse = JSON.parse(result.text);
-    } catch {
-      throw new Error("AI returned invalid JSON.");
-    }
+        try {
+          let json = "";
+          let shown = "";
 
-    const parsedResponse = geminiResponseSchema.safeParse(rawResponse);
+          for await (const chunk of stream) {
+            json += chunk.text ?? "";
+            const text = partialText(json);
 
-    if (!parsedResponse.success) {
-      console.error("Invalid AI response:", parsedResponse.error);
+            if (text !== shown) {
+              shown = text;
+              send({ type: "text", text });
+            }
+          }
 
-      return NextResponse.json(
-        { error: "The AI returned an invalid response. Please try again." },
-        { status: 502 },
-      );
-    }
+          send({ type: "done", ...buildReply(json) });
+        } catch (error) {
+          // Nobody is listening any more.
+          if (request.signal.aborted) return;
 
-    const data = parsedResponse.data;
-    const now = new Date().toISOString();
-    const id = crypto.randomUUID();
+          console.error("Chat API error:", error);
+          send({
+            type: "error",
+            error:
+              error instanceof ReplyError
+                ? error.message
+                : "The AI assistant could not process your message. Please try again.",
+          });
+        } finally {
+          try {
+            controller.close();
+          } catch {
+            // Already closed because the reader left.
+          }
+        }
+      },
+    });
 
-    let action = null;
-
-    if (data.actionType === "food") {
-      if (
-        !data.foodName.trim() ||
-        data.foodName.length > 100 ||
-        data.ingredients.length === 0
-      ) {
-        return NextResponse.json(
-          {
-            error: "The AI did not provide a complete ingredient breakdown. Please try again.",
-          },
-          { status: 502 },
-        );
-      }
-
-      const calories = data.ingredients.reduce(
-        (total, ingredient) => total + ingredient.calories,
-        0,
-      );
-
-      const protein = data.ingredients.reduce(
-        (total, ingredient) => total + ingredient.protein,
-        0,
-      );
-
-      const carbs = data.ingredients.reduce(
-        (total, ingredient) => total + ingredient.carbs,
-        0,
-      );
-
-      const fat = data.ingredients.reduce(
-        (total, ingredient) => total + ingredient.fat,
-        0,
-      );
-
-      if (
-        calories > 5000 ||
-        protein > 500 ||
-        carbs > 1000 ||
-        fat > 500
-      ) {
-        return NextResponse.json(
-          { error: "The estimated meal nutrition is outside the allowed range." },
-          { status: 502 },
-        );
-      }
-
-      action = {
-        kind: "food",
-        entry: {
-          id,
-          name: data.foodName.trim(),
-          category: data.mealCategory,
-          date: now,
-          calories: Math.round(calories),
-          protein: Math.round(protein * 10) / 10,
-          carbs: Math.round(carbs * 10) / 10,
-          fat: Math.round(fat * 10) / 10,
-          notes: data.notes || "AI-generated nutrition estimate",
-          ingredients: data.ingredients,
-        },
-      };
-    } else if (data.actionType === "water") {
-      if (data.milliliters < 1 || data.milliliters > 10000) {
-        return NextResponse.json(
-          { error: "The AI generated an invalid water amount." },
-          { status: 502 },
-        );
-      }
-
-      action = {
-        kind: "water",
-        entry: {
-          id,
-          date: now,
-          milliliters: Math.round(data.milliliters),
-        },
-      };
-    } else if (data.actionType === "weight") {
-      if (data.weightKg < 20 || data.weightKg > 350) {
-        return NextResponse.json(
-          { error: "The AI generated an invalid weight." },
-          { status: 502 },
-        );
-      }
-
-      action = {
-        kind: "weight",
-        entry: {
-          id,
-          date: now,
-          weightKg: Math.round(data.weightKg * 10) / 10,
-        },
-      };
-    } else if (data.actionType === "activity") {
-      if (
-        !data.activityName.trim() ||
-        data.activityName.length > 50 ||
-        !Number.isInteger(data.minutes) ||
-        data.minutes < 1 ||
-        data.minutes > 1440
-      ) {
-        return NextResponse.json(
-          { error: "The AI generated invalid activity information." },
-          { status: 502 },
-        );
-      }
-
-      action = {
-        kind: "activity",
-        entry: {
-          id,
-          date: now,
-          name: data.activityName.trim(),
-          minutes: data.minutes,
-        },
-      };
-    } else if (data.actionType === "workout") {
-      if (
-        !data.workoutName.trim() ||
-        data.workoutName.length > 100 ||
-        !Number.isInteger(data.minutes) ||
-        data.minutes < 1 ||
-        data.minutes > 1440 ||
-        data.exercises.length === 0
-      ) {
-        return NextResponse.json(
-          { error: "The AI generated incomplete workout information." },
-          { status: 502 },
-        );
-      }
-
-      action = {
-        kind: "workout",
-        entry: {
-          id,
-          date: now,
-          name: data.workoutName.trim(),
-          minutes: data.minutes,
-          exercises: data.exercises.map((exercise) => ({
-            exerciseName: exercise.exerciseName.trim(),
-            sets: exercise.sets,
-            reps: exercise.reps,
-            weightKg: exercise.weightKg,
-            notes: exercise.notes,
-          })),
-        },
-      };
-    }
-    return NextResponse.json({
-      text: data.text,
-      action,
+    return new Response(responseBody, {
+      headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        // Stops proxies from holding the reply back until it is complete.
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      },
     });
   } catch (error) {
     console.error("Chat API error:", error);

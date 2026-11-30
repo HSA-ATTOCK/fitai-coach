@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { targetWeightProblem } from "@/lib/onboarding";
 import { createRateLimiter } from "@/lib/rate-limit";
@@ -9,7 +9,11 @@ import { needsSecondFactor } from "@/lib/supabase/mfa";
 
 const checkMinute = createRateLimiter(20, 60 * 1000);
 const checkDay = createRateLimiter(100, 24 * 60 * 60 * 1000);
-const AI_TIMEOUT = { timeout: 30000 };
+// Both have a fallback, so a slow answer is not worth a long wait.
+const QUESTION_TIMEOUT = { timeout: 10000 };
+const TARGETS_TIMEOUT = { timeout: 20000 };
+// The default level is slower.
+const FAST = { thinkingLevel: ThinkingLevel.LOW };
 
 const targetSchema = z.object({
   dailyCalories: z.number().int().min(1200).max(5000),
@@ -343,7 +347,7 @@ Use exactly this JSON structure:
   "dailyCarbs": 250,
   "dailyFat": 70,
   "dailyWaterMl": 2800,
-  "reasoning": "A short explanation of why these targets were selected."
+  "reasoning": "Two short sentences on why these targets were selected."
 }
 `;
 
@@ -351,8 +355,8 @@ Use exactly this JSON structure:
     model: "gemini-3.8-flash",
     contents: prompt,
     config: {
-      temperature: 0.2,
-      httpOptions: AI_TIMEOUT,
+      thinkingConfig: FAST,
+      httpOptions: TARGETS_TIMEOUT,
       responseMimeType: "application/json",
     },
   });
@@ -596,8 +600,8 @@ Rules:
         },
       ],
       config: {
-        temperature: 0.4,
-        httpOptions: AI_TIMEOUT,
+        thinkingConfig: FAST,
+        httpOptions: QUESTION_TIMEOUT,
       },
     });
 

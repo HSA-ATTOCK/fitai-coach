@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useChat } from "@/lib/chat/chat-store";
 import type { ProposedAction } from "@/lib/chat/chat-types";
+import { readChatStream } from "@/lib/chat/stream";
 import { AiText } from "@/components/ui/ai-text";
 import { Card } from "@/components/ui/primitives";
 
@@ -163,6 +164,8 @@ const [isAccepting, setIsAccepting] = useState(false);
 
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // The reply so far, while it is still being written.
+  const [draft, setDraft] = useState("");
   const [quickAction, setQuickAction] = useState<QuickAction | null>(null);
 const [inputPlaceholder, setInputPlaceholder] = useState(
   "Tell me about your meals or activity…",
@@ -175,8 +178,11 @@ const [inputPlaceholder, setInputPlaceholder] = useState(
   useEffect(() => {
     // Scroll only the conversation, not the page around it.
     const list = listRef.current;
-    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
-  }, [messages.length, busy, pending]);
+    list?.scrollTo({
+      top: list.scrollHeight,
+      behavior: draft ? "instant" : "smooth",
+    });
+  }, [messages.length, busy, pending, draft]);
 
   
 function startQuickAction(prompt: (typeof quickPrompts)[number]) {
@@ -254,23 +260,19 @@ async function send(value: string) {
       }),
     });
 
-    const result = (await response.json()) as {
-      text?: string;
-      action?: ProposedAction | null;
-      error?: string;
-    };
+    if (!response.ok || !response.body) {
+      const failure = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
 
-    if (!response.ok) {
       throw new Error(
-        result.error || "The AI assistant could not process your message.",
+        failure?.error || "The AI assistant could not process your message.",
       );
     }
 
-    if (!result.text) {
-      throw new Error("The AI assistant returned an empty response.");
-    }
+    const result = await readChatStream(response.body, setDraft);
 
-    setPending(result.action ?? null);
+    setPending(result.action);
 
     addMessage({
       id: `assistant-${crypto.randomUUID()}`,
@@ -286,6 +288,7 @@ async function send(value: string) {
         : "Something went wrong. Please try again.",
     );
   } finally {
+    setDraft("");
     setBusy(false);
   }
 }
@@ -711,13 +714,26 @@ else if (pending.kind === "workout") {
 
         {busy && (
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-lime-300/[0.07] text-lime-300">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-lime-300/[0.07] text-lime-300">
               <Bot size={16} />
             </div>
 
-            <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-white/[0.05] bg-[#191d1a] px-4 py-3 text-sm text-zinc-400">
-              <LoaderCircle size={15} className="animate-spin text-lime-300" />
-              FitAI is thinking…
+            <div className="flex min-w-0 max-w-[88%] items-center gap-2 rounded-2xl rounded-bl-sm border border-white/[0.05] bg-[#191d1a] px-4 py-3 text-sm text-zinc-400 sm:max-w-[80%]">
+              <LoaderCircle
+                size={15}
+                className="shrink-0 animate-spin text-lime-300"
+              />
+              {/* The finished message is announced, not every piece of it. */}
+              {draft ? (
+                <div
+                  aria-hidden="true"
+                  className="min-w-0 text-sm leading-6 text-zinc-300"
+                >
+                  <AiText>{draft}</AiText>
+                </div>
+              ) : (
+                "FitAI is thinking…"
+              )}
             </div>
           </div>
         )}
