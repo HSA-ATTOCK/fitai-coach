@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
+import { createRateLimiter } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+
+const checkMinute = createRateLimiter(20, 60 * 1000);
+const checkDay = createRateLimiter(100, 24 * 60 * 60 * 1000);
+const AI_TIMEOUT = { timeout: 30000 };
 
 const targetSchema = z.object({
   dailyCalories: z.number().int().min(1200).max(5000),
@@ -27,7 +32,14 @@ const requestSchema = z.object({
     "dietaryPreference",
     "complete",
   ]).optional(),
-  answers: z.record(z.string(), z.unknown()).optional(),
+  // Only short, plain answers reach the AI prompt.
+  answers: z
+    .record(
+      z.string().max(40),
+      z.union([z.string().max(200), z.number().finite()]),
+    )
+    .refine((value) => Object.keys(value).length <= 12)
+    .optional(),
   targets: targetSchema.optional(),
   name: z.string().max(100).optional(),
 });
@@ -144,6 +156,12 @@ function getAnswers(value: unknown): Answers {
   if (goal === "lose" && targetWeightKg >= weightKg) {
     throw new Error(
       "Your target weight should be lower than your current weight for a weight-loss goal.",
+    );
+  }
+
+  if (goal === "lose" && targetWeightKg / (heightCm / 100) ** 2 < 18.5) {
+    throw new Error(
+      "That target weight is below the healthy range for your height.",
     );
   }
 
@@ -337,6 +355,7 @@ Use exactly this JSON structure:
     contents: prompt,
     config: {
       temperature: 0.2,
+      httpOptions: AI_TIMEOUT,
       responseMimeType: "application/json",
     },
   });
@@ -366,7 +385,8 @@ export async function POST(request: Request) {
   try {
     const { supabase, user } = await getAuthenticatedUser();
 
-    const body = await request.json();
+    // Confirming uses no AI, so it is never limited.
+    const body: unknown = await request.json().catch(() => null);
     const parsed = requestSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -378,7 +398,26 @@ export async function POST(request: Request) {
 
     const { action, field, name, targets: submittedTargets } = parsed.data;
 
-    // Gemini calculates the user's personalized targets.
+    const limit =
+      action === "confirm"
+        ? undefined
+        : [checkMinute, checkDay]
+            .map((check) => check(user.id))
+            .find((result) => !result.ok);
+
+    if (limit) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again in a little while." },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(Math.ceil(limit.retryAfterMs / 1000)),
+          },
+        },
+      );
+    }
+
+    // The AI calculates the user's personalized targets.
     if (action === "calculate") {
       const savedAnswers = await getSavedAnswers(supabase, user.id);
       const targets = await generateAiTargets(savedAnswers);
@@ -404,7 +443,15 @@ export async function POST(request: Request) {
 
       const targets = validateTargets(submittedTargets, savedAnswers);
 
+      // Keep a name the user already chose.
+      const { data: existing } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
       const fullName =
+        existing?.full_name ||
         user.user_metadata?.full_name ||
         user.user_metadata?.name ||
         user.email?.split("@")[0] ||
@@ -421,7 +468,6 @@ export async function POST(request: Request) {
             weight_kg: savedAnswers.weightKg,
             goal_weight_kg: targets.targetWeightKg,
             activity_level: savedAnswers.activityLevel,
-            units: "metric",
             dietary_preference: savedAnswers.dietaryPreference,
             goal_type: targets.goalType,
             daily_calories: targets.dailyCalories,
@@ -516,6 +562,7 @@ Rules:
       ],
       config: {
         temperature: 0.4,
+        httpOptions: AI_TIMEOUT,
       },
     });
 

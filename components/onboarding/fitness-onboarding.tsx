@@ -8,6 +8,7 @@ type GoalType = "lose" | "maintain" | "gain";
 
 type OnboardingAnswers = {
   age?: number;
+  sexForCalorieEstimate?: string;
   heightCm?: number;
   weightKg?: number;
   goal?: GoalType;
@@ -35,6 +36,11 @@ type FitnessTargets = {
 
 const steps = [
   { field: "age", label: "Age", type: "number" },
+  {
+    field: "sexForCalorieEstimate",
+    label: "Sex used for calorie estimates (optional)",
+    type: "select",
+  },
   { field: "heightCm", label: "Height (cm)", type: "number" },
   { field: "weightKg", label: "Current weight (kg)", type: "number" },
   { field: "goal", label: "Fitness goal", type: "select" },
@@ -50,6 +56,12 @@ const goalOptions = [
   { value: "maintain", label: "Maintain my weight" },
 ];
 
+const sexOptions = [
+  { value: "female", label: "Female" },
+  { value: "male", label: "Male" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
+];
+
 const activityOptions = [
   { value: "Sedentary", label: "Sedentary — mostly sitting" },
   { value: "Lightly active", label: "Lightly active — some walking" },
@@ -57,10 +69,19 @@ const activityOptions = [
   { value: "Very active", label: "Very active — physically demanding days" },
 ];
 
+const selectOptions: Record<string, { value: string; label: string }[]> = {
+  goal: goalOptions,
+  sexForCalorieEstimate: sexOptions,
+  activityLevel: activityOptions,
+};
+
 export default function FitnessOnboarding({
   onComplete,
+  onSkip,
 }: {
   onComplete?: () => void;
+  /** Lets the user reach the app when they, or the AI, are not ready. */
+  onSkip?: () => void;
 }) {
   const [supabase] = useState(() => createClient());
 
@@ -389,6 +410,17 @@ export default function FitnessOnboarding({
 
     if (
       currentStep.field === "targetWeightKg" &&
+      answers.goal === "lose" &&
+      Number(value) / (Number(answers.heightCm) / 100) ** 2 < 18.5
+    ) {
+      setError(
+        "That target weight is below the healthy range for your height. Please choose a higher one.",
+      );
+      return;
+    }
+
+    if (
+      currentStep.field === "targetWeightKg" &&
       answers.goal === "gain" &&
       Number(value) <= Number(answers.weightKg)
     ) {
@@ -419,15 +451,11 @@ export default function FitnessOnboarding({
       const userMessage: Message = {
         role: "user",
         content:
-          currentStep.field === "goal"
-            ? goalOptions.find(
+          currentStep.field in selectOptions
+            ? selectOptions[currentStep.field].find(
                 (option) => option.value === value,
               )?.label || String(value)
-            : currentStep.field === "activityLevel"
-              ? activityOptions.find(
-                  (option) => option.value === value,
-                )?.label || String(value)
-              : String(value) +
+            : String(value) +
                 (currentStep.field === "age"
                   ? " years"
                   : currentStep.field === "heightCm"
@@ -551,7 +579,7 @@ export default function FitnessOnboarding({
   }
 
   return (
-    <main className="mx-auto flex min-h-[80vh] w-full max-w-3xl items-center px-4 py-8">
+    <div className="mx-auto flex min-h-[80vh] w-full max-w-3xl items-center px-4 py-8">
       <section className="w-full overflow-hidden rounded-3xl border border-white/10 bg-[#111713] shadow-2xl">
         <div className="border-b border-white/10 p-5 sm:p-7">
           <div className="flex items-center gap-3">
@@ -582,7 +610,7 @@ export default function FitnessOnboarding({
             />
           </div>
 
-          <p className="mt-2 text-xs text-gray-500">
+          <p className="mt-2 text-xs text-gray-400">
             {showReview
               ? "Information collected"
               : `Question ${Math.min(
@@ -626,6 +654,15 @@ export default function FitnessOnboarding({
                 <ReviewItem
                   label="Age"
                   value={`${answers.age} years`}
+                />
+
+                <ReviewItem
+                  label="Sex for calorie estimates"
+                  value={
+                    sexOptions.find(
+                      (item) => item.value === answers.sexForCalorieEstimate,
+                    )?.label || "Prefer not to say"
+                  }
                 />
 
                 <ReviewItem
@@ -760,37 +797,20 @@ export default function FitnessOnboarding({
           ) : (
             currentStep && (
               <div className="space-y-4">
-                <label className="block text-sm font-medium text-gray-300">
+                <label
+                  htmlFor="onboarding-answer"
+                  className="block text-sm font-medium text-gray-300"
+                >
                   {currentStep.label}
                 </label>
 
-                {currentStep.field === "goal" ? (
+                {currentStep.field in selectOptions ? (
                   <div className="grid gap-2">
-                    {goalOptions.map((option) => (
+                    {selectOptions[currentStep.field].map((option) => (
                       <button
                         key={option.value}
                         type="button"
-                        onClick={() => setInputValue(option.value)}
-                        className={`rounded-xl border p-3 text-left text-sm transition ${
-                          inputValue === option.value
-                            ? "border-lime-400 bg-lime-400/10 text-lime-300"
-                            : "border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/30"
-                        }`}
-                      >
-                        {option.label}
-
-                        {inputValue === option.value && (
-                          <Check className="float-right h-4 w-4" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                ) : currentStep.field === "activityLevel" ? (
-                  <div className="grid gap-2">
-                    {activityOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
+                        aria-pressed={inputValue === option.value}
                         onClick={() => setInputValue(option.value)}
                         className={`rounded-xl border p-3 text-left text-sm transition ${
                           inputValue === option.value
@@ -808,6 +828,8 @@ export default function FitnessOnboarding({
                   </div>
                 ) : (
                   <input
+                    id="onboarding-answer"
+                    maxLength={150}
                     type={
                       currentStep.type === "number"
                         ? "number"
@@ -839,7 +861,7 @@ export default function FitnessOnboarding({
                           ? "Enter your desired weight in kg"
                           : "Type your answer"
                     }
-                    className="w-full rounded-xl border border-white/10 bg-[#1b241d] px-4 py-3 text-white outline-none placeholder:text-gray-500 focus:border-lime-400"
+                    className="w-full rounded-xl border border-white/10 bg-[#1b241d] px-4 py-3 text-white outline-none placeholder:text-gray-400 focus:border-lime-400"
                   />
                 )}
               </div>
@@ -847,7 +869,7 @@ export default function FitnessOnboarding({
           )}
 
           {error && (
-            <p className="mt-3 text-sm text-red-400">
+            <p role="alert" className="mt-3 text-sm text-red-400">
               {error}
             </p>
           )}
@@ -893,9 +915,24 @@ export default function FitnessOnboarding({
               )}
             </button>
           )}
+
+          {onSkip && (
+            <button
+              type="button"
+              onClick={onSkip}
+              disabled={saving || confirming}
+              className="mt-3 min-h-11 w-full rounded-xl text-sm text-gray-400 hover:text-white disabled:opacity-50"
+            >
+              Set up later
+            </button>
+          )}
+
+          <p className="mt-3 text-center text-xs leading-5 text-gray-400">
+            Your answers are sent to an AI service to create your suggestions.
+          </p>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -908,7 +945,7 @@ function ReviewItem({
 }) {
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-      <p className="text-xs text-gray-500">{label}</p>
+      <p className="text-xs text-gray-400">{label}</p>
       <p className="mt-1 text-sm font-medium text-white">{value}</p>
     </div>
   );

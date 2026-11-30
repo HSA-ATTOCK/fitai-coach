@@ -4,12 +4,16 @@ import { useState } from "react";
 import { Calculator } from "lucide-react";
 
 import { suggestTargets } from "@/lib/stats";
-import type { GoalType } from "@/types/fitness";
+import type { GoalType, UserProfile } from "@/types/fitness";
+
+type Sex = UserProfile["sexForCalorieEstimate"];
 
 export type Targets = NonNullable<ReturnType<typeof suggestTargets>>;
 
 /** Suggests daily targets from the details in the form. Saves nothing itself. */
 export function TargetCalculator({
+  sex,
+  onSexChange,
   onApply,
   ...details
 }: {
@@ -18,11 +22,13 @@ export function TargetCalculator({
   weightKg: number;
   activity: string;
   goal: GoalType;
+  sex: Sex;
+  onSexChange: (sex: Sex) => void;
   onApply: (targets: Targets) => void;
 }) {
-  const [sex, setSex] = useState<"female" | "male" | "">("");
   const [applied, setApplied] = useState(false);
-  const targets = sex ? suggestTargets({ ...details, sex }) : null;
+  const known = sex !== "prefer_not_to_say";
+  const targets = known ? suggestTargets({ ...details, sex }) : null;
 
   return (
     <section className="rounded-2xl border border-lime-300/20 bg-[#111512] p-5 sm:p-6">
@@ -31,24 +37,24 @@ export function TargetCalculator({
       </h2>
       <p className="mt-1 text-xs leading-5 text-zinc-400">
         Uses your age, height, weight, activity and goal from this page. The
-        formula also needs the sex below, which is not saved.
+        formula also needs the sex below, which is saved with your profile.
       </p>
 
       <select
         aria-label="Sex used by the formula"
         value={sex}
         onChange={(event) => {
-          setSex(event.target.value as typeof sex);
+          onSexChange(event.target.value as Sex);
           setApplied(false);
         }}
         className="mt-4 min-h-11 w-full rounded-xl border border-white/10 bg-[#0b0e0c] px-3 text-sm text-white"
       >
-        <option value="">Choose</option>
+        <option value="prefer_not_to_say">Prefer not to say</option>
         <option value="female">Female</option>
         <option value="male">Male</option>
       </select>
 
-      {sex && !targets && (
+      {known && !targets && (
         <p className="mt-3 text-xs text-amber-200">
           Suggestions are for adults from 18 with a height and weight in the
           usual range. Please ask a health professional instead.

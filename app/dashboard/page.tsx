@@ -155,6 +155,7 @@ if (showOnboarding) {
   return (
     <FitnessOnboarding
       onComplete={handleOnboardingComplete}
+      onSkip={() => setShowOnboarding(false)}
     />
   );
 }

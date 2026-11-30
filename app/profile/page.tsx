@@ -164,6 +164,7 @@ export default function ProfileGoalsPage() {
     units: "metric",
     dietaryPreference: "No specific preference",
     activityLevel: "Moderately active",
+    sexForCalorieEstimate: "prefer_not_to_say",
   };
 
   const defaultGoals: FitnessGoals = {
@@ -199,6 +200,7 @@ export default function ProfileGoalsPage() {
     defaultProfile.dietaryPreference,
   );
   const [unit, setUnit] = useState<UnitSystem>(defaultProfile.units);
+  const [sex, setSex] = useState(defaultProfile.sexForCalorieEstimate);
   const [goalType, setGoalType] = useState<GoalType>(defaultGoals.type);
   const [calories, setCalories] = useState(String(defaultGoals.dailyCalories));
   const [protein, setProtein] = useState(String(defaultGoals.dailyProtein));
@@ -262,6 +264,11 @@ export default function ProfileGoalsPage() {
         activityLevel:
           data?.activity_level ??
           defaultProfile.activityLevel,
+        sexForCalorieEstimate:
+          data?.sex_for_calorie_estimate === "male" ||
+          data?.sex_for_calorie_estimate === "female"
+            ? data.sex_for_calorie_estimate
+            : "prefer_not_to_say",
       };
 
       const loadedGoals: FitnessGoals = {
@@ -305,6 +312,7 @@ export default function ProfileGoalsPage() {
       setActivityLevel(activityToKey(loadedProfile.activityLevel));
       setDietaryPreference(loadedProfile.dietaryPreference);
       setUnit(loadedProfile.units);
+      setSex(loadedProfile.sexForCalorieEstimate);
       setGoalType(loadedGoals.type);
       setCalories(String(loadedGoals.dailyCalories));
       setProtein(String(loadedGoals.dailyProtein));
@@ -389,6 +397,7 @@ export default function ProfileGoalsPage() {
     setActivityLevel(activityToKey(profile.activityLevel));
     setDietaryPreference(profile.dietaryPreference);
     setUnit(profile.units);
+    setSex(profile.sexForCalorieEstimate);
     setGoalType(goals.type);
     setCalories(String(goals.dailyCalories));
     setProtein(String(goals.dailyProtein));
@@ -471,18 +480,18 @@ export default function ProfileGoalsPage() {
     if (
       !Number.isInteger(carbValue) ||
       carbValue < 1 ||
-      carbValue > 600
+      carbValue > 800
     ) {
-      setError("Daily carbohydrates must be between 1 and 600 grams.");
+      setError("Daily carbohydrates must be between 1 and 800 grams.");
       return;
     }
 
     if (
       !Number.isInteger(fatValue) ||
       fatValue < 1 ||
-      fatValue > 200
+      fatValue > 250
     ) {
-      setError("Daily fat must be between 1 and 200 grams.");
+      setError("Daily fat must be between 1 and 250 grams.");
       return;
     }
 
@@ -518,6 +527,7 @@ export default function ProfileGoalsPage() {
       activityLevel: activityToLabel(activityLevel),
       dietaryPreference: dietaryPreference.trim(),
       units: unit,
+      sexForCalorieEstimate: sex,
     };
 
     const updatedGoals: FitnessGoals = {
@@ -542,6 +552,7 @@ export default function ProfileGoalsPage() {
           goal_weight_kg: updatedGoals.targetWeightKg,
           activity_level: updatedProfile.activityLevel,
           units: updatedProfile.units,
+          sex_for_calorie_estimate: updatedProfile.sexForCalorieEstimate,
           dietary_preference: updatedProfile.dietaryPreference,
           goal_type: updatedGoals.type,
           daily_calories: updatedGoals.dailyCalories,
@@ -939,6 +950,11 @@ export default function ProfileGoalsPage() {
               weightKg={toKg(Number(currentWeight), unit)}
               activity={activityLevel}
               goal={goalType}
+              sex={sex}
+              onSexChange={(value) => {
+                setSex(value);
+                setSaved(false);
+              }}
               onApply={(targets) => {
                 setCalories(String(targets.calories));
                 setProtein(String(targets.protein));
@@ -1131,9 +1147,9 @@ export default function ProfileGoalsPage() {
                       id={`macro-${item.label}`}
                       type="range"
                       min={item.label === "Protein" ? 1 : item.label === "Fat" ? 10 : 1}
-                      max={item.label === "Protein" ? 500 : item.label === "Fat" ? 200 : 600}
+                      max={item.label === "Protein" ? 500 : item.label === "Fat" ? 250 : 800}
                       value={Math.min(
-                        item.label === "Protein" ? 500 : item.label === "Fat" ? 200 : 600,
+                        item.label === "Protein" ? 500 : item.label === "Fat" ? 250 : 800,
                         Math.max(
                           item.label === "Protein" ? 1 : item.label === "Fat" ? 10 : 1,
                           item.value,
