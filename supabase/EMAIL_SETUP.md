@@ -55,6 +55,23 @@ file as the message body.
 Keep `{{ ... }}` exactly as written: Supabase replaces those parts. The app uses
 the first two today; the others are ready if you need them.
 
+### Security alerts
+
+In the same place, open the **Security** (notifications) section, turn on each
+alert, set the subject and paste the file. They are sent after the change has
+happened, so they contain no link that changes anything.
+
+| Supabase notification | Subject | File |
+| --- | --- | --- |
+| Password changed | Your FitAI Coach password was changed | `templates/password-changed.html` |
+| Email address changed | Your FitAI Coach email address was changed | `templates/email-changed.html` |
+| Verification method added (MFA) | Two-step verification was turned on | `templates/mfa-added.html` |
+| Verification method removed (MFA) | Two-step verification was turned off | `templates/mfa-removed.html` |
+| Identity linked | A sign-in method was linked to your FitAI Coach account | `templates/identity-linked.html` |
+| Identity unlinked | A sign-in method was removed from your FitAI Coach account | `templates/identity-unlinked.html` |
+
+The phone number alert is not needed: the app has no phone sign-in.
+
 ## 4. Test
 
 1. Sign up with an address you can read and open the link **on a different
