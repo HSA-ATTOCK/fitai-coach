@@ -5,10 +5,13 @@ import type {
   WeightEntry,
   WorkoutEntry,
 } from "@/types/fitness";
+import type { PlanRequest } from "@/lib/workout/plan-rules";
 
 export type ProposedAction =
   | { kind: "food"; entry: FoodEntry }
   | { kind: "weight"; entry: WeightEntry }
   | { kind: "activity"; entry: ActivityEntry }
   | { kind: "water"; entry: WaterEntry }
-  | { kind: "workout"; entry: WorkoutEntry };
+  | { kind: "workout"; entry: WorkoutEntry }
+  /** A workout plan to make with these choices. Nothing is saved yet. */
+  | { kind: "plan"; entry: { id: string; request: Partial<PlanRequest> } };

@@ -60,6 +60,10 @@ them first.
   `app/api/meal-photo` (6 a minute, 50 a day per user) and never stored. The
   weight, fiber, sugar, sodium and saturated fat of each food are kept in the
   `ingredients` column of `meals`.
+- Workout plans: `app/api/workout-plan` asks Gemini to choose from the
+  library only (`lib/workout/plan-rules.ts` checks the answer and makes a plan
+  by rules when the AI fails or is offline). What counts as a home exercise is
+  in `lib/workout/home.ts`. Plans are saved as `workout_plans` rows, one per day.
 - The app can be installed. `node scripts/make-icons.mjs` draws every icon and
   iPhone launch screen; `lib/pwa.ts` lists the launch screens.
 - Offline: `public/sw.js` keeps the app's code and empty pages (production

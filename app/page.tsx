@@ -11,7 +11,13 @@ import {
 
 import { InstallButton } from "@/components/pwa/install-app";
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
-import { CATEGORIES, EXERCISES } from "@/lib/workout/exercises";
+import { CATEGORIES, EXERCISES, inGroup } from "@/lib/workout/exercises";
+
+const HOME = EXERCISES.filter((exercise) => inGroup(exercise, "home"));
+const HOME_COUNT = HOME.length;
+const HOME_PREVIEW = ["push-ups", "bodyweight-squat", "glute-bridge"].flatMap(
+  (id) => HOME.find((exercise) => exercise.id === id) ?? [],
+);
 
 const features = [
   {
@@ -100,7 +106,34 @@ export default function Home() {
         <h2 className="text-2xl font-bold sm:text-3xl">
           Train any muscle group
         </h2>
-        <div className="mt-5 grid grid-cols-3 gap-3">
+        <div className="mt-5">
+          <Link
+            href="/exercise/build?category=home"
+            className="group flex items-center gap-4 overflow-hidden rounded-2xl border border-lime-300/25 bg-gradient-to-r from-lime-300/[0.09] to-[#111512] p-4 transition hover:border-lime-300/50 sm:p-5"
+          >
+            <span className="flex shrink-0 -space-x-3">
+              {HOME_PREVIEW.map((exercise) => (
+                <span
+                  key={exercise.id}
+                  className="flex h-16 w-16 items-center overflow-hidden rounded-2xl border border-white/10 bg-[#151a16] sm:h-20 sm:w-20"
+                >
+                  <ExerciseFigure exercise={exercise} className="w-full" />
+                </span>
+              ))}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-bold text-white group-hover:text-lime-300">
+                Home workouts
+              </span>
+              <span className="mt-1 block text-xs leading-5 text-zinc-400">
+                {HOME_COUNT} exercises with no gym: your body, or dumbbells, a band
+                or a kettlebell.
+              </span>
+            </span>
+            <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-lime-300" />
+          </Link>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-3">
           {CATEGORIES.map((category) => {
             const exercise = EXERCISES.find(
               (item) => item.category === category.id,

@@ -25,7 +25,7 @@ import { listPlans, savePlan } from "@/lib/workout/api";
 import {
   exerciseByName,
   isCategory,
-  type CategoryId,
+  type GroupId,
 } from "@/lib/workout/exercises";
 import { planEntry, startWorkout, type PlanExercise } from "@/lib/workout/store";
 
@@ -52,7 +52,7 @@ function Builder({
   category,
 }: {
   planId: string | null;
-  category: CategoryId;
+  category: GroupId;
 }) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());

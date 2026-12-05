@@ -236,6 +236,21 @@ Return two separate exercises:
 1. Bench Press: 3 sets, 12 reps, 40 kg.
 2. Shoulder Press: 3 sets, 10 reps, 20 kg.
 
+For workout plans, routines and programs:
+- actionType = "plan" when the user asks for a workout plan or routine, or
+  for exercises chosen for them.
+- In "plan", fill in only what the user said: days per week, minutes per
+  workout, place (home or gym), home equipment (Dumbbell, Band, Kettlebell,
+  Bar for a pull-up bar, Rope for a jump rope, Stability ball, Ab wheel),
+  level (beginner, intermediate, advanced), goal (lose, gain, maintain), focus
+  (what they want more of) and avoid (injuries, exercises they dislike).
+- Do not ask follow-up questions for a plan. The app shows a form for the
+  rest, and the user can change any exercise before saving.
+- In "text", say that you will make the plan and that they can review and
+  change it before it is saved.
+- To change an exercise in a plan that is already saved, tell them to open
+  Exercise, then My plans, and press Edit.
+
 For normal conversation or clarification:
 - actionType = "none"
 

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { HOME_GEAR, type HomeGear } from "@/lib/workout/home";
+import { GOALS, LEVELS, type PlanRequest } from "@/lib/workout/plan-rules";
+
 import type { ProposedAction } from "./chat-types";
 
 export const responseSchema = {
@@ -8,7 +11,7 @@ export const responseSchema = {
     text: { type: "STRING" },
     actionType: {
       type: "STRING",
-      enum: ["none", "food", "water", "weight", "activity", "workout"],
+      enum: ["none", "food", "water", "weight", "activity", "workout", "plan"],
     },
     foodName: { type: "STRING" },
     mealCategory: {
@@ -63,6 +66,19 @@ export const responseSchema = {
         ],
       },
     },
+    plan: {
+      type: "OBJECT",
+      properties: {
+        days: { type: "INTEGER" },
+        minutes: { type: "INTEGER" },
+        place: { type: "STRING", enum: ["home", "gym"] },
+        gear: { type: "ARRAY", items: { type: "STRING", enum: HOME_GEAR.map(({ id }) => id) } },
+        level: { type: "STRING", enum: [...LEVELS] },
+        goal: { type: "STRING", enum: [...GOALS] },
+        focus: { type: "STRING" },
+        avoid: { type: "STRING" },
+      },
+    },
   },
   // Only these two are always needed. Fewer fields make replies faster.
   required: ["text", "actionType"],
@@ -80,6 +96,7 @@ export const responseSchema = {
     "minutes",
     "workoutName",
     "exercises",
+    "plan",
   ],
 };
 
@@ -100,6 +117,17 @@ const workoutExerciseSchema = z.object({
   notes: z.string().max(500),
 });
 
+const planSchema = z.object({
+  days: z.number().finite().optional().catch(undefined),
+  minutes: z.number().finite().min(10).max(180).optional().catch(undefined),
+  place: z.enum(["home", "gym"]).optional().catch(undefined),
+  gear: z.array(z.enum(HOME_GEAR.map(({ id }) => id) as [HomeGear, ...HomeGear[]])).max(10).catch([]).default([]),
+  level: z.enum(LEVELS).optional().catch(undefined),
+  goal: z.enum(GOALS).optional().catch(undefined),
+  focus: z.string().max(400).catch("").default(""),
+  avoid: z.string().max(400).catch("").default(""),
+});
+
 const geminiResponseSchema = z.object({
   text: z.string().trim().min(1).max(2000),
   actionType: z.enum([
@@ -109,6 +137,7 @@ const geminiResponseSchema = z.object({
     "weight",
     "activity",
     "workout",
+    "plan",
   ]),
   foodName: z.string().default(""),
   mealCategory: z
@@ -122,6 +151,7 @@ const geminiResponseSchema = z.object({
   minutes: z.number().finite().default(0),
   workoutName: z.string().max(100).default(""),
   exercises: z.array(workoutExerciseSchema).max(20).default([]),
+  plan: planSchema.catch({ gear: [], focus: "", avoid: "" }).default({ gear: [], focus: "", avoid: "" }),
 });
 
 /** A problem with the AI's reply, worded for the user. */
@@ -277,6 +307,22 @@ export function buildReply(json: string) {
         })),
       },
     };
+  }
+
+  else if (data.actionType === "plan") {
+    // Only what the person said; the app asks for the rest.
+    const { days, minutes, place, gear, level, goal, focus, avoid } = data.plan;
+    const request: Partial<PlanRequest> = {
+      ...(days ? { days: Math.min(7, Math.max(1, Math.round(days))) } : {}),
+      ...(minutes ? { minutes: [20, 30, 45, 60, 75, 90].reduce((best, value) => (Math.abs(value - minutes) < Math.abs(best - minutes) ? value : best)) } : {}),
+      ...(place ? { place } : {}),
+      ...(gear.length ? { gear: [...new Set(gear)] } : {}),
+      ...(level ? { level } : {}),
+      ...(goal ? { goal } : {}),
+      ...(focus.trim() ? { focus: focus.trim().slice(0, 200) } : {}),
+      ...(avoid.trim() ? { avoid: avoid.trim().slice(0, 300) } : {}),
+    };
+    action = { kind: "plan", entry: { id, request } };
   }
 
   return { text: data.text, action };

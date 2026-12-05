@@ -20,6 +20,7 @@ import {
   STAND,
   type ExerciseInfo,
 } from "@/lib/workout/exercise-builder";
+import { atHome } from "@/lib/workout/home";
 import { MORE_EXERCISES } from "@/lib/workout/more-exercises";
 
 export { CATEGORIES, type CategoryId, type ExerciseInfo };
@@ -128,8 +129,16 @@ export const exerciseById = (id: string) => BY_ID.get(id);
 export const exerciseByName = (name: string) =>
   BY_NAME.get(name.trim().toLowerCase());
 
-export const isCategory = (value: string | null): value is CategoryId =>
-  CATEGORIES.some((category) => category.id === value);
+/** The library's groups: Home, then the body parts. */
+export const LIBRARY_GROUPS = [
+  { id: "home", name: "Home", description: "No gym needed" },
+  ...CATEGORIES,
+] as const;
+
+export type GroupId = (typeof LIBRARY_GROUPS)[number]["id"];
+
+export const isCategory = (value: string | null): value is GroupId =>
+  LIBRARY_GROUPS.some((group) => group.id === value);
 
 /** Ready-made workouts shown next to the user's own plans. */
 export const TEMPLATES: { name: string; focus: string; exercises: string[] }[] = [
@@ -146,3 +155,7 @@ export const TEMPLATES: { name: string; focus: string; exercises: string[] }[] =
   { name: "Beginner, Low Impact", focus: "No jumping, easy start", exercises: ["march-in-place", "wall-push-ups", "bodyweight-squat", "bird-dog", "glute-bridge"] },
   { name: "Full Stretch", focus: "Mobility and recovery", exercises: ["cat-cow", "downward-dog", "kneeling-hip-flexor-stretch", "seated-forward-fold", "cross-body-shoulder-stretch", "child-s-pose"] },
 ];
+
+/** The exercises in a group of the library. */
+export const inGroup = (exercise: ExerciseInfo, group: GroupId) =>
+  group === "home" ? atHome(exercise) : exercise.category === group;

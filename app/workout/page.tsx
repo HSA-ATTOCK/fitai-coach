@@ -32,7 +32,7 @@ import {
   saveWorkout,
   type LastSet,
 } from "@/lib/workout/api";
-import { exerciseByName, type CategoryId } from "@/lib/workout/exercises";
+import { exerciseByName, type GroupId } from "@/lib/workout/exercises";
 import {
   completeSet,
   nextSet,
@@ -162,7 +162,7 @@ function LiveWorkout({
   const [supabase] = useState(() => createClient());
   const [lastSets, setLastSets] = useState<Record<string, LastSet[]>>({});
   const [picking, setPicking] = useState(draft.exercises.length === 0);
-  const [category, setCategory] = useState<CategoryId>("chest");
+  const [category, setCategory] = useState<GroupId>("chest");
   const [confirm, setConfirm] = useState<"discard" | "finish" | null>(null);
   const [saving, setSaving] = useState(false);
   const [guide, setGuide] = useState(false);

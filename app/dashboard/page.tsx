@@ -22,6 +22,7 @@ import { ChatPanel } from "@/components/chat/chat-panel";
 import { ConsistencyCard } from "@/components/dashboard/consistency-card";
 import { QuickLog } from "@/components/dashboard/quick-log";
 import { InstallBanner } from "@/components/pwa/install-app";
+import { PlanPrompt } from "@/components/dashboard/plan-prompt";
 import { DailySummary } from "@/components/dashboard/daily-summary";
 import { Card } from "@/components/ui/primitives";
 import FitnessOnboarding from "@/components/onboarding/fitness-onboarding";
@@ -184,6 +185,7 @@ if (showOnboarding) {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-5 pb-6 sm:space-y-6">
       <InstallBanner />
+      <PlanPrompt />
 
       <section className="relative overflow-hidden rounded-3xl border border-lime-300/15 bg-gradient-to-br from-[#172018] via-[#111512] to-[#0c0f0d] p-4 sm:p-7 lg:p-8">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-lime-300/[0.07] blur-3xl" />

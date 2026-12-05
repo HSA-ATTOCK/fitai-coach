@@ -30,6 +30,8 @@ import { useChat } from "@/lib/chat/chat-store";
 import type { ProposedAction } from "@/lib/chat/chat-types";
 import { readChatStream } from "@/lib/chat/stream";
 import { MealPhotoDialog } from "@/components/food/meal-photo";
+import { PlanMaker } from "@/components/workout/plan-maker";
+import type { PlanRequest } from "@/lib/workout/plan-rules";
 import { AiText } from "@/components/ui/ai-text";
 import { Card } from "@/components/ui/primitives";
 
@@ -175,6 +177,7 @@ const [inputPlaceholder, setInputPlaceholder] = useState(
   const [pending, setPending] = useState<ProposedAction | null>(null);
   const [error, setError] = useState("");
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [planChoices, setPlanChoices] = useState<Partial<PlanRequest> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -332,6 +335,13 @@ function updateFoodIngredient(
 
   async function accept() {
   if (!pending || isAccepting) return;
+
+  // A plan is reviewed in its own screen and saved from there.
+  if (pending.kind === "plan") {
+    setPlanChoices(pending.entry.request);
+    setPending(null);
+    return;
+  }
 
   setIsAccepting(true);
   setError("");
@@ -961,6 +971,27 @@ else if (pending.kind === "workout") {
                 </>
               )}
 
+              {pending.kind === "plan" && (
+                <>
+                  <p className="text-sm font-semibold text-white">Workout plan</p>
+                  <p className="mt-1 text-xs leading-5 text-zinc-400">
+                    {[
+                      pending.entry.request.days && `${pending.entry.request.days} days a week`,
+                      pending.entry.request.minutes && `${pending.entry.request.minutes} minutes`,
+                      pending.entry.request.place && (pending.entry.request.place === "home" ? "at home" : "in a gym"),
+                      pending.entry.request.level,
+                      pending.entry.request.avoid && `avoiding ${pending.entry.request.avoid}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Choose your details on the next screen."}
+                  </p>
+                  <p className="mt-2 text-xs leading-5 text-zinc-400">
+                    You can check your choices and change any exercise before
+                    it is saved.
+                  </p>
+                </>
+              )}
+
               {pending.kind === "water" && (
                 <>
                   <p className="text-xs text-zinc-400">Water intake</p>
@@ -994,7 +1025,9 @@ else if (pending.kind === "workout") {
   ? "Save activity"
   : pending.kind === "workout"
     ? "Save workout"
-    : "Save entry"}
+    : pending.kind === "plan"
+      ? "Make my plan"
+      : "Save entry"}
               </button>
 
               <button
@@ -1079,6 +1112,22 @@ else if (pending.kind === "workout") {
           </span>
         </div>
       </form>
+
+      {planChoices && (
+        <PlanMaker
+          initial={planChoices}
+          start
+          onClose={() => setPlanChoices(null)}
+          onSaved={(count) =>
+            addMessage({
+              id: `confirm-${crypto.randomUUID()}`,
+              role: "assistant",
+              content: `Saved your plan as ${count} ${count === 1 ? "workout" : "workouts"}. Open Exercise and look under My plans to start one.`,
+              createdAt: new Date().toISOString(),
+            })
+          }
+        />
+      )}
 
       {photoOpen && (
         <MealPhotoDialog

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Dumbbell, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Dumbbell, Pencil, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
+import { PlanMaker } from "@/components/workout/plan-maker";
 import { onDataUpdated } from "@/lib/data-events";
 import { useUserId } from "@/lib/hooks/use-user-id";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +14,7 @@ import { deletePlan, listPlans, type WorkoutPlan } from "@/lib/workout/api";
 import {
   CATEGORIES,
   EXERCISES,
+  inGroup,
   TEMPLATES,
   exerciseById,
   exerciseByName,
@@ -24,6 +26,12 @@ import {
   workoutTotals,
   type PlanExercise,
 } from "@/lib/workout/store";
+
+const HOME = EXERCISES.filter((exercise) => inGroup(exercise, "home"));
+const HOME_COUNT = HOME.length;
+const HOME_PREVIEW = ["push-ups", "bodyweight-squat", "glute-bridge"].flatMap(
+  (id) => HOME.find((exercise) => exercise.id === id) ?? [],
+);
 
 function PlanCard({
   name,
@@ -100,6 +108,19 @@ export function WorkoutHub() {
   const [plans, setPlans] = useState<WorkoutPlan[]>([]);
   const [plansError, setPlansError] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
+  const [madeCount, setMadeCount] = useState(0);
+  const plansRef = useRef<HTMLElement>(null);
+
+  // Opened from the dashboard with ?plan=new.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("plan") !== "new") return;
+    const timer = window.setTimeout(() => {
+      window.history.replaceState(null, "", window.location.pathname);
+      setMaking(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const loadPlans = useCallback(async () => {
     if (!userId) return;
@@ -197,10 +218,77 @@ export function WorkoutHub() {
         </section>
       )}
 
+      <section className="flex flex-col gap-4 rounded-2xl border border-lime-300/25 bg-gradient-to-br from-lime-300/[0.1] to-[#111512] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-lime-300 text-zinc-950">
+            <Sparkles size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-white">A plan made for you</h2>
+            <p className="mt-1 text-xs leading-5 text-zinc-400">
+              FitAI chooses exercises for your goal, days, place and level. You
+              can change any of them before saving.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMaking(true)}
+          disabled={!userId}
+          className="flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-lime-300 px-5 text-sm font-bold text-zinc-950 hover:bg-lime-200 disabled:opacity-50"
+        >
+          <Sparkles size={16} aria-hidden="true" /> Make my plan
+        </button>
+      </section>
+
+      {madeCount > 0 && (
+        <p role="status" className="rounded-xl border border-lime-300/25 bg-lime-300/[0.06] p-3 text-sm text-lime-200">
+          Saved {madeCount} {madeCount === 1 ? "workout" : "workouts"} to My
+          plans. Press Start on one to begin.
+        </p>
+      )}
+
+      {making && (
+        <PlanMaker
+          onClose={() => setMaking(false)}
+          onSaved={(count) => {
+            setMadeCount(count);
+            window.setTimeout(() => plansRef.current?.scrollIntoView({ block: "start" }), 300);
+          }}
+        />
+      )}
+
       <section>
         <h2 className="mb-4 text-base font-bold text-white">
           Choose a muscle group
         </h2>
+        <div className="mb-3">
+          <Link
+            href="/exercise/build?category=home"
+            className="group flex items-center gap-4 overflow-hidden rounded-2xl border border-lime-300/25 bg-gradient-to-r from-lime-300/[0.09] to-[#111512] p-4 transition hover:border-lime-300/50 sm:p-5"
+          >
+            <span className="flex shrink-0 -space-x-3">
+              {HOME_PREVIEW.map((exercise) => (
+                <span
+                  key={exercise.id}
+                  className="flex h-16 w-16 items-center overflow-hidden rounded-2xl border border-white/10 bg-[#151a16] sm:h-20 sm:w-20"
+                >
+                  <ExerciseFigure exercise={exercise} className="w-full" />
+                </span>
+              ))}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-bold text-white group-hover:text-lime-300">
+                Home workouts
+              </span>
+              <span className="mt-1 block text-xs leading-5 text-zinc-400">
+                {HOME_COUNT} exercises with no gym: your body, or dumbbells, a band
+                or a kettlebell.
+              </span>
+            </span>
+            <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-lime-300" />
+          </Link>
+        </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {CATEGORIES.map((category) => {
             const items = EXERCISES.filter(
@@ -236,7 +324,7 @@ export function WorkoutHub() {
         </div>
       </section>
 
-      <section>
+      <section ref={plansRef} className="scroll-mt-20">
         <h2 className="mb-4 text-base font-bold text-white">My plans</h2>
 
         {plansError && (

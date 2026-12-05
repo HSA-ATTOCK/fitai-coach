@@ -6,9 +6,10 @@ import { Check, Info, Plus, Search } from "lucide-react";
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
 import { ExerciseGuideDialog } from "@/components/workout/exercise-guide";
 import {
-  CATEGORIES,
   EXERCISES,
-  type CategoryId,
+  inGroup,
+  LIBRARY_GROUPS,
+  type GroupId,
   type ExerciseInfo,
 } from "@/lib/workout/exercises";
 
@@ -19,8 +20,8 @@ export function ExerciseLibrary({
   selected,
   onPick,
 }: {
-  category: CategoryId;
-  onCategoryChange: (category: CategoryId) => void;
+  category: GroupId;
+  onCategoryChange: (category: GroupId) => void;
   /** Names of exercises already chosen. */
   selected: string[];
   onPick: (name: string) => void;
@@ -48,7 +49,7 @@ export function ExerciseLibrary({
       ? `${exercise.name} ${exercise.muscle} ${exercise.gear}`
           .toLowerCase()
           .includes(query)
-      : exercise.category === category,
+      : inGroup(exercise, category),
   );
   const gears = [...new Set(matches.map((exercise) => exercise.gear))];
   // A choice that this list does not have is ignored, not forgotten.
@@ -82,7 +83,7 @@ export function ExerciseLibrary({
 
       {!query && (
         <div ref={chipsRef} className="flex gap-2 overflow-x-auto pb-1">
-          {CATEGORIES.map((item) => (
+          {LIBRARY_GROUPS.map((item) => (
             <button
               key={item.id}
               type="button"
