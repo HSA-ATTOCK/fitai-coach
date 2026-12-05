@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Lock, Mail } from "lucide-react";
+import { Lock, Mail, UserRound } from "lucide-react";
 
 import { AuthField, focusField } from "@/components/auth/auth-field";
-import { emailProblem, newPasswordProblem } from "@/lib/auth-fields";
+import { emailProblem, nameProblem, newPasswordProblem } from "@/lib/auth-fields";
+import { LEAKED_PASSWORD, passwordLeaked } from "@/lib/leaked-password";
 import { createClient } from "@/lib/supabase/client";
 
 export const VERIFY_EMAIL_KEY = "fitai:verify-email";
@@ -26,6 +27,14 @@ export function ChangeSignupEmail({
   onCancel: () => void;
 }) {
   const router = useRouter();
+  // The name typed at signup, if this tab still has it.
+  const [name, setName] = useState(() => {
+    try {
+      return sessionStorage.getItem(VERIFY_NAME_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -35,6 +44,7 @@ export function ChangeSignupEmail({
   const same =
     email.trim().toLowerCase() === current.trim().toLowerCase() && current !== "";
   const problems = {
+    "signup-name": nameProblem(name),
     "new-email": emailProblem(email) || (same ? "This is the address you used already." : ""),
     "signup-password": newPasswordProblem(password),
   };
@@ -53,18 +63,17 @@ export function ChangeSignupEmail({
     setLoading(true);
 
     try {
-      let name = "";
-      try {
-        name = sessionStorage.getItem(VERIFY_NAME_KEY) ?? "";
-      } catch {
-        // Storage is blocked; the name can be added in the setup.
+      if (await passwordLeaked(password)) {
+        setError(LEAKED_PASSWORD);
+        focusField("signup-password");
+        return;
       }
 
       const { data, error: signupError } = await createClient().auth.signUp({
         email: email.trim(),
         password,
         options: {
-          data: name ? { full_name: name } : {},
+          data: { full_name: name.trim() },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
         },
       });
@@ -92,6 +101,7 @@ export function ChangeSignupEmail({
 
       try {
         sessionStorage.setItem(VERIFY_EMAIL_KEY, email.trim());
+        sessionStorage.setItem(VERIFY_NAME_KEY, name.trim());
       } catch {
         // Only this page shows the address.
       }
@@ -116,10 +126,25 @@ export function ChangeSignupEmail({
           Use a different email
         </h2>
         <p className="mt-1 text-xs leading-5 text-[#a4ada5]">
-          We&apos;ll send a new confirmation link there. Enter the password you
-          chose, or a new one.
+          We&apos;ll send a new confirmation link there. Check your name, and
+          enter the password you chose or a new one.
         </p>
       </div>
+
+      <AuthField
+        id="signup-name"
+        label="Full name"
+        icon={UserRound}
+        autoComplete="name"
+        placeholder="Enter your full name"
+        value={name}
+        onChange={(value) => {
+          setName(value);
+          setError("");
+        }}
+        problem={problems["signup-name"]}
+        submitted={submitted}
+      />
 
       <AuthField
         id="new-email"

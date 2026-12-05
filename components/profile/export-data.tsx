@@ -18,6 +18,11 @@ const TABLES = [
   ["workout_plans", "user_id"],
   ["fitness_goals", "user_id"],
   ["fitness_onboarding", "user_id"],
+  ["saved_meals", "user_id"],
+  ["body_measurements", "user_id"],
+  ["weekly_checkins", "user_id"],
+  ["reminder_settings", "user_id"],
+  ["coach_memory", "user_id"],
 ] as const;
 
 const PAGE = 1000;

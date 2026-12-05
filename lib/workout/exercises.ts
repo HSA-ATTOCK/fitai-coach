@@ -21,11 +21,12 @@ import {
   type ExerciseInfo,
 } from "@/lib/workout/exercise-builder";
 import { atHome } from "@/lib/workout/home";
+import { extraExercises } from "@/lib/workout/extra-exercises";
 import { MORE_EXERCISES } from "@/lib/workout/more-exercises";
 
 export { CATEGORIES, type CategoryId, type ExerciseInfo };
 
-export const EXERCISES: ExerciseInfo[] = [
+const MAIN_EXERCISES: ExerciseInfo[] = [
   // Chest
   ex("chest", "Bench Press", "Mid chest", "Barbell", side(FLAT, { hand: [4, -7] }, "barbell", FLAT_BENCH), "Keep your shoulder blades pinched and lower the bar to mid chest.", { ...HEAVY, sets: 4 }),
   ex("chest", "Incline Bench Press", "Upper chest", "Barbell", incline("barbell", [4, -26], [6, -6]), "Lower to the upper chest with elbows slightly tucked.", HEAVY),
@@ -117,6 +118,11 @@ export const EXERCISES: ExerciseInfo[] = [
   ex("cardio", "Rowing Machine", "Conditioning", "Machine", side({ hip: [52, 78], torso: 18, hand: [24, 8], foot: [76, 84] }, { hip: [40, 78], torso: -18, hand: [8, 13] }, "bar", "M14 88H108M30 88V94M100 88V70", [104, 72]), "Legs, then back, then arms; reverse on return.", { sets: 1, reps: 600, rest: 60, timed: true }),
 
   ...MORE_EXERCISES,
+];
+
+export const EXERCISES: ExerciseInfo[] = [
+  ...MAIN_EXERCISES,
+  ...extraExercises(MAIN_EXERCISES),
 ];
 
 const BY_ID = new Map(EXERCISES.map((exercise) => [exercise.id, exercise]));

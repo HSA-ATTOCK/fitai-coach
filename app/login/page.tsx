@@ -131,6 +131,15 @@ function LoginForm() {
                 </p>
               )}
 
+              {searchParams.get("deleted") === "1" && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-[#b0f734]/30 bg-[#b0f734]/10 p-3 text-xs leading-5 text-[#b0f734]"
+                >
+                  Your account and all its data were deleted.
+                </p>
+              )}
+
               {searchParams.get("error") === "auth_callback_failed" && (
                 <p
                   role="alert"

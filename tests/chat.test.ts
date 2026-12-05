@@ -33,6 +33,8 @@ describe("buildReply", () => {
     expect(buildReply('{"text":"Hello","actionType":"none"}')).toEqual({
       text: "Hello",
       action: null,
+      remember: [],
+      forget: [],
     });
   });
 

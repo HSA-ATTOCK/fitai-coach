@@ -18,7 +18,9 @@ import type { User } from "@supabase/supabase-js";
 import { AppMark } from "@/components/ui/app-mark";
 import { useChat } from "@/lib/chat/chat-store";
 import { forgetUser, offlineState } from "@/lib/offline/offline";
+import { afterSignOut } from "@/lib/after-sign-out";
 import { isPublicPath } from "@/lib/public-paths";
+import { unsubscribeHere } from "@/lib/push";
 import { createClient } from "@/lib/supabase/client";
 
 const links = [
@@ -99,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         event === "SIGNED_OUT" &&
         !isPublicPath(window.location.pathname)
       ) {
-        window.location.replace("/login");
+        window.location.replace(afterSignOut());
       }
 
       setUser(session?.user ?? null);
@@ -181,6 +183,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     try {
       const supabase = createClient();
+      // Reminders for this account stop on this phone.
+      await unsubscribeHere(supabase);
       const { error } = await supabase.auth.signOut();
 
       if (error) {

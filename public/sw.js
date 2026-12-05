@@ -132,3 +132,42 @@ self.addEventListener("message", (event) => {
     Promise.all(APP_PAGES.map((path) => keepPage(path).catch(() => undefined))),
   );
 });
+
+// Reminders. The message is only shown; nothing from it is kept.
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = { body: event.data ? event.data.text() : "" };
+  }
+  const url = typeof message.url === "string" && message.url.startsWith("/") ? message.url : "/dashboard";
+
+  event.waitUntil(
+    self.registration.showNotification(message.title || "FitAI Coach", {
+      body: message.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/monochrome-512.png",
+      // A newer reminder of the same kind replaces the old one.
+      tag: message.kind || "fitai",
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/dashboard", self.location.origin).href;
+
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const mine = open.find((client) => new URL(client.url).origin === self.location.origin);
+      if (mine) {
+        await mine.focus();
+        return "navigate" in mine ? mine.navigate(url) : undefined;
+      }
+      return self.clients.openWindow(url);
+    })(),
+  );
+});

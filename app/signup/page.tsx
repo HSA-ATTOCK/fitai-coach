@@ -22,6 +22,7 @@ import {
   nameProblem,
   newPasswordProblem,
 } from "@/lib/auth-fields";
+import { LEAKED_PASSWORD, passwordLeaked } from "@/lib/leaked-password";
 import { createClient } from "@/lib/supabase/client";
 import { UserRound, Mail, Lock } from "lucide-react";
 
@@ -60,6 +61,12 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
+      if (await passwordLeaked(password)) {
+        setError(LEAKED_PASSWORD);
+        focusField("password");
+        return;
+      }
+
       const { data, error: signupError } =
         await supabase.auth.signUp({
           email: email.trim(),
@@ -233,6 +240,18 @@ export default function SignupPage() {
             >
               {loading ? "Creating Account..." : "Create Account"}
             </button>
+
+            <p className="text-center text-xs leading-5 text-[#a4ada5]">
+              By creating an account, you agree to the{" "}
+              <Link href="/terms" className="font-semibold text-[#b0f734] underline-offset-2 hover:underline">
+                Terms of Use
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="font-semibold text-[#b0f734] underline-offset-2 hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
 
           <p className="mt-7 text-center text-sm text-[#a4ada5]">

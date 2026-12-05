@@ -7,6 +7,8 @@ const PUBLIC_PATHS = [
   "/reset-password",
   "/verify-email",
   "/two-factor",
+  "/privacy",
+  "/terms",
 ];
 
 export const isPublicPath = (path: string) => PUBLIC_PATHS.includes(path);

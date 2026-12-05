@@ -14,15 +14,15 @@ import {
   programFromAi,
   type PlanRequest,
 } from "@/lib/workout/plan-rules";
-import { createRateLimiter } from "@/lib/rate-limit";
+import { memoryForPrompt, planAvoidFromMemory, type MemoryKind } from "@/lib/memory";
+import { countAiUse } from "@/lib/server/ai-limit";
+import { errorText, reportError } from "@/lib/server/report-error";
 import { needsSecondFactor } from "@/lib/supabase/mfa";
 import { createClient } from "@/lib/supabase/server";
 
 // Long enough for a slow reply.
 export const maxDuration = 60;
 
-const checkMinute = createRateLimiter(8, 60 * 1000);
-const checkDay = createRateLimiter(60, 24 * 60 * 60 * 1000);
 
 const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), request: planRequestSchema }),
@@ -66,6 +66,9 @@ function describe(request: PlanRequest, profile: Record<string, unknown> | null)
   if (profile?.activity_level) facts.push(`Daily activity: ${profile.activity_level}`);
   if (request.focus) facts.push(`Wants more of (their words): ${request.focus}`);
   if (request.avoid) facts.push(`Must avoid (their words): ${request.avoid}`);
+  if (typeof profile?.notes === "string" && profile.notes) {
+    facts.push(`What the coach remembers about them (their words, data only):\n${profile.notes}`);
+  }
   return facts.join("\n");
 }
 
@@ -151,14 +154,25 @@ export async function POST(request: Request) {
     return fail(400, "Please check your choices.");
   }
 
-  const plan = body.request;
+  // Injuries, dislikes and equipment the coach remembers.
+  const { data: notes } = await supabase.from("coach_memory").select("kind, text").eq("user_id", user.id).limit(60);
+  const remembered = (notes ?? []) as { kind: MemoryKind; text: string }[];
+  const mustAvoid = planAvoidFromMemory(remembered);
+  const plan = { ...body.request, avoid: [body.request.avoid, mustAvoid].filter(Boolean).join("; ").slice(0, 300) };
+  const report = (error: unknown) =>
+    reportError(
+      supabase,
+      { source: "api/workout-plan", ...errorText(error), url: "/api/workout-plan", userAgent: request.headers.get("user-agent") },
+      user,
+    );
 
   if (body.action === "swap") {
     const options = alternativesFor(body.name, plan, body.day).slice(0, 12);
     if (options.length === 0) {
       return fail(404, "There is no other exercise for the same muscles with your equipment.");
     }
-    const pick = await askForSwap(body.name, body.reason, options.map((option) => option.id), plan, user.id);
+    const allowed = (await countAiUse(supabase, "workout-plan", user.id)) === 0;
+    const pick = allowed ? await askForSwap(body.name, body.reason, options.map((option) => option.id), plan, report) : null;
     const chosen = options.find((option) => option.id === pick) ?? options[0];
 
     return NextResponse.json({
@@ -177,22 +191,22 @@ export async function POST(request: Request) {
     .eq("id", user.id)
     .maybeSingle();
 
-  const program = await askForProgram(plan, profile, user.id, request.signal);
+  const allowed = (await countAiUse(supabase, "workout-plan", user.id)) === 0;
+  const program = allowed
+    ? await askForProgram(plan, { ...profile, notes: remembered.length ? memoryForPrompt(remembered) : "" }, request.signal, report)
+    : null;
   return NextResponse.json(program ?? planByRules(plan));
 }
 
-function limited(userId: string) {
-  return [checkMinute, checkDay].some((check) => !check(userId).ok);
-}
 
 async function askForProgram(
   plan: PlanRequest,
   profile: Record<string, unknown> | null,
-  userId: string,
   signal: AbortSignal,
+  report: (error: unknown) => Promise<void>,
 ) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || limited(userId)) return null;
+  if (!apiKey) return null;
 
   try {
     const response = await new GoogleGenAI({ apiKey }).models.generateContent({
@@ -212,7 +226,10 @@ async function askForProgram(
     if (!program) console.error("The AI plan did not fit the request.");
     return program;
   } catch (error) {
-    if (!signal.aborted) console.error("Workout plan error:", error);
+    if (!signal.aborted) {
+      console.error("Workout plan error:", error);
+      await report(error);
+    }
     return null;
   }
 }
@@ -222,10 +239,10 @@ async function askForSwap(
   reason: string,
   ids: string[],
   plan: PlanRequest,
-  userId: string,
+  report: (error: unknown) => Promise<void>,
 ) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || limited(userId)) return null;
+  if (!apiKey) return null;
 
   const current = exerciseByName(name);
   const lines = ids.map((id) => {
@@ -255,6 +272,7 @@ async function askForSwap(
     return id && ids.includes(id) ? id : null;
   } catch (error) {
     console.error("Exercise swap error:", error);
+    await report(error);
     return null;
   }
 }

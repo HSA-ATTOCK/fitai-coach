@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MEMORY_KINDS } from "@/lib/memory";
 import { HOME_GEAR, type HomeGear } from "@/lib/workout/home";
 import { GOALS, LEVELS, type PlanRequest } from "@/lib/workout/plan-rules";
 
@@ -79,6 +80,22 @@ export const responseSchema = {
         avoid: { type: "STRING" },
       },
     },
+    remember: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: { kind: { type: "STRING", enum: [...MEMORY_KINDS] }, text: { type: "STRING" } },
+        required: ["kind", "text"],
+      },
+    },
+    forget: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: { kind: { type: "STRING", enum: [...MEMORY_KINDS] }, text: { type: "STRING" } },
+        required: ["kind", "text"],
+      },
+    },
   },
   // Only these two are always needed. Fewer fields make replies faster.
   required: ["text", "actionType"],
@@ -97,6 +114,8 @@ export const responseSchema = {
     "workoutName",
     "exercises",
     "plan",
+    "remember",
+    "forget",
   ],
 };
 
@@ -152,6 +171,9 @@ const geminiResponseSchema = z.object({
   workoutName: z.string().max(100).default(""),
   exercises: z.array(workoutExerciseSchema).max(20).default([]),
   plan: planSchema.catch({ gear: [], focus: "", avoid: "" }).default({ gear: [], focus: "", avoid: "" }),
+  // Checked one by one where they are saved.
+  remember: z.array(z.unknown()).max(5).catch([]).default([]),
+  forget: z.array(z.unknown()).max(5).catch([]).default([]),
 });
 
 /** A problem with the AI's reply, worded for the user. */
@@ -325,5 +347,5 @@ export function buildReply(json: string) {
     action = { kind: "plan", entry: { id, request } };
   }
 
-  return { text: data.text, action };
+  return { text: data.text, action, remember: data.remember, forget: data.forget };
 }

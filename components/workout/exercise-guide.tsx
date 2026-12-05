@@ -10,6 +10,7 @@ import {
   FocusMap,
 } from "@/components/workout/exercise-figure";
 import { Dialog } from "@/components/ui/dialog";
+import { FormCheck } from "@/components/workout/form-check";
 import { hasMotion } from "@/lib/workout/body";
 import type { ExerciseInfo } from "@/lib/workout/exercise-builder";
 import { guideFor } from "@/lib/workout/guide";
@@ -134,6 +135,8 @@ export function ExerciseGuide({ exercise }: { exercise: ExerciseInfo }) {
           </div>
         ))}
       </dl>
+
+      {exercise.category !== "mobility" && <FormCheck key={exercise.id} exercise={exercise} />}
 
       <p className="text-xs leading-5 text-zinc-400">
         Stop if something hurts. Ask a doctor first if you are injured, pregnant

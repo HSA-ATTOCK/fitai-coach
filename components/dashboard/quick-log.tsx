@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Droplets, Footprints, Scale } from "lucide-react";
 
+import { QuickMeals } from "@/components/food/saved-meals";
 import { NumberField } from "@/components/workout/number-field";
 import { WeightField } from "@/components/workout/weight-field";
 import { Card } from "@/components/ui/primitives";
@@ -140,7 +141,7 @@ export function QuickLog() {
         aria-label="Activity"
         value={activity}
         onChange={(event) => setActivity(event.target.value)}
-        className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-[#151916] px-3 text-sm text-white"
+        className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-[#151916] px-3 text-base text-white"
       >
         {ACTIVITIES.map((name) => (
           <option key={name}>{name}</option>
@@ -175,6 +176,8 @@ export function QuickLog() {
           Save activity
         </button>
       </div>
+
+      <QuickMeals />
 
       <div role="status" className="mt-3 min-h-5 text-xs">
         {error ? (

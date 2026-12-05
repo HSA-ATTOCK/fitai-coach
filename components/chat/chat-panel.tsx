@@ -25,10 +25,14 @@ import {
   Scale,
   Footprints,
   MessageCircle,
+  ScanBarcode,
 } from "lucide-react";
 import { useChat } from "@/lib/chat/chat-store";
 import type { ProposedAction } from "@/lib/chat/chat-types";
 import { readChatStream } from "@/lib/chat/stream";
+import { MemoryNote } from "@/components/chat/memory-note";
+import { VoiceButton } from "@/components/chat/voice-button";
+import { BarcodeScanner } from "@/components/food/barcode-scanner";
 import { MealPhotoDialog } from "@/components/food/meal-photo";
 import { PlanMaker } from "@/components/workout/plan-maker";
 import type { PlanRequest } from "@/lib/workout/plan-rules";
@@ -176,7 +180,9 @@ const [inputPlaceholder, setInputPlaceholder] = useState(
 );
   const [pending, setPending] = useState<ProposedAction | null>(null);
   const [error, setError] = useState("");
+  const [recording, setRecording] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [planChoices, setPlanChoices] = useState<Partial<PlanRequest> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -263,6 +269,7 @@ async function send(value: string) {
       },
       body: JSON.stringify({
         messages: conversation,
+        offsetMinutes: new Date().getTimezoneOffset(),
       }),
     });
 
@@ -286,6 +293,7 @@ async function send(value: string) {
       content: result.text,
       createdAt: new Date().toISOString(),
       actionId: result.action?.kind,
+      memory: result.memory?.added.length || result.memory?.removed.length ? result.memory : undefined,
     });
   } catch (err) {
     setError(
@@ -624,15 +632,24 @@ else if (pending.kind === "workout") {
           Quick actions
         </p>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
           <button
             type="button"
             onClick={() => setPhotoOpen(true)}
             disabled={busy || Boolean(pending)}
-            className="col-span-2 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-lime-300/25 bg-lime-300/[0.07] px-2 py-2 text-xs font-medium text-lime-300 transition hover:bg-lime-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-1"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-lime-300/25 bg-lime-300/[0.07] px-2 py-2 text-xs font-medium text-lime-300 transition hover:bg-lime-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Camera size={14} className="shrink-0" />
             <span>Meal photo</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setScanOpen(true)}
+            disabled={busy || Boolean(pending)}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-lime-300/25 bg-lime-300/[0.07] px-2 py-2 text-xs font-medium text-lime-300 transition hover:bg-lime-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ScanBarcode size={14} className="shrink-0" />
+            <span>Scan barcode</span>
           </button>
           {quickPrompts.map((prompt) => {
             const Icon = prompt.icon;
@@ -725,6 +742,8 @@ else if (pending.kind === "workout") {
                     message.content
                   )}
                 </p>
+
+                {isAssistant && message.memory && <MemoryNote change={message.memory} />}
 
                 <time
                   className={`mt-2 block text-xs ${
@@ -1075,7 +1094,15 @@ else if (pending.kind === "workout") {
 
         <div className="rounded-2xl border border-white/10 bg-[#171b18] p-2 transition focus-within:border-lime-300/40 focus-within:ring-1 focus-within:ring-lime-300/10">
           <div className="flex items-end gap-2">
+            <VoiceButton
+              disabled={busy || Boolean(pending)}
+              onRecording={setRecording}
+              onText={(text) => void send(text)}
+              onError={setError}
+            />
+
             <textarea
+              hidden={recording}
               ref={textareaRef}
               id="chat-message"
               value={input}
@@ -1086,12 +1113,13 @@ else if (pending.kind === "workout") {
               enterKeyHint="send"
               placeholder={inputPlaceholder}
               aria-label="Write a message"
-              className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-500"
+              className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 text-base leading-5 text-white outline-none placeholder:text-zinc-500"
               disabled={busy || Boolean(pending)}
             />
 
             <button
               type="submit"
+              hidden={recording}
               aria-label="Send message"
               title="Send message"
               disabled={!input.trim() || busy || Boolean(pending)}
@@ -1137,6 +1165,20 @@ else if (pending.kind === "workout") {
               id: `confirm-${crypto.randomUUID()}`,
               role: "assistant",
               content: `Successfully saved ${name} (${calories} kcal) from your photo. You can view it in Food History.`,
+              createdAt: new Date().toISOString(),
+            })
+          }
+        />
+      )}
+
+      {scanOpen && (
+        <BarcodeScanner
+          onClose={() => setScanOpen(false)}
+          onSaved={(name, calories) =>
+            addMessage({
+              id: `confirm-${crypto.randomUUID()}`,
+              role: "assistant",
+              content: `Successfully saved ${name} (${calories} kcal) from its barcode. You can view it in Food History.`,
               createdAt: new Date().toISOString(),
             })
           }

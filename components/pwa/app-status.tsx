@@ -16,6 +16,7 @@ import {
 } from "@/lib/offline/offline";
 import { isInstalled } from "@/lib/pwa";
 import { isPublicPath } from "@/lib/public-paths";
+import { reportClientError } from "@/lib/report-client";
 
 const NOTHING = { pending: 0, refused: 0, syncing: false };
 
@@ -80,6 +81,30 @@ export function AppStatus() {
 
     return () => window.clearTimeout(copy);
   }, [userId, inApp, online]);
+
+  // Errors nothing else caught are reported to the owner.
+  useEffect(() => {
+    // Only errors from FitAI's own code. Browsers and extensions add scripts
+    // of their own, which have another address or none at all.
+    const ours = (where: string | undefined) => Boolean(where?.includes(window.location.origin));
+    const onError = (event: ErrorEvent) => {
+      const stack = event.error instanceof Error ? event.error.stack : undefined;
+      if (!ours(event.filename) && !ours(stack)) return;
+      reportClientError(event.error ?? event.message);
+    };
+    const onRejection = (event: PromiseRejectionEvent) => {
+      const stack = event.reason instanceof Error ? event.reason.stack : undefined;
+      if (stack && !ours(stack)) return;
+      reportClientError(event.reason);
+    };
+
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, []);
 
   useEffect(() => {
     // Pages that were opened offline show the latest records again.

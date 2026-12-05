@@ -9,6 +9,7 @@ import {
   Utensils,
 } from "lucide-react";
 
+import { LegalLinks } from "@/components/legal/legal-page";
 import { InstallButton } from "@/components/pwa/install-app";
 import { ExerciseFigure } from "@/components/workout/exercise-figure";
 import { CATEGORIES, EXERCISES, inGroup } from "@/lib/workout/exercises";
@@ -194,6 +195,10 @@ export default function Home() {
           })}
         </div>
       </section>
+
+      <footer className="border-t border-white/10 pt-4">
+        <LegalLinks />
+      </footer>
     </div>
   );
 }

@@ -101,12 +101,16 @@ export interface LastSet {
   weight_kg: number;
 }
 
-/** Completed sets from the most recent time each exercise was tracked. */
-export async function fetchLastSets(
+/**
+ * Completed sets from the most recent times each exercise was tracked, newest
+ * first: up to `sessions` of them.
+ */
+export async function fetchRecentSets(
   supabase: SupabaseClient,
   userId: string,
   names: string[],
-): Promise<Record<string, LastSet[]>> {
+  sessions = 2,
+): Promise<Record<string, LastSet[][]>> {
   if (names.length === 0) return {};
 
   const { data: rows, error } = await supabase
@@ -115,37 +119,49 @@ export async function fetchLastSets(
     .eq("user_id", userId)
     .in("exercise_name", names)
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(300);
 
   if (error) fail(error);
 
-  const latest = new Map<string, string>();
+  const recent = new Map<string, string[]>();
   for (const row of rows ?? []) {
-    if (!latest.has(row.exercise_name)) latest.set(row.exercise_name, row.id);
+    const ids = recent.get(row.exercise_name) ?? [];
+    if (ids.length < sessions) recent.set(row.exercise_name, [...ids, row.id]);
   }
-  if (latest.size === 0) return {};
+  if (recent.size === 0) return {};
 
   const { data: sets, error: setsError } = await supabase
     .from("workout_sets")
     .select("exercise_id, set_number, reps, weight_kg, completed")
     .eq("user_id", userId)
-    .in("exercise_id", [...latest.values()])
+    .in("exercise_id", [...recent.values()].flat())
     .order("set_number", { ascending: true });
 
   if (setsError) fail(setsError);
 
-  const result: Record<string, LastSet[]> = {};
-  for (const [name, id] of latest) {
-    const done = (sets ?? [])
-      .filter((set) => set.exercise_id === id && set.completed)
-      .map((set) => ({
-        reps: Number(set.reps),
-        weight_kg: Number(set.weight_kg),
-      }));
-    if (done.length > 0) result[name] = done;
+  const result: Record<string, LastSet[][]> = {};
+  for (const [name, ids] of recent) {
+    const list = ids
+      .map((id) =>
+        (sets ?? [])
+          .filter((set) => set.exercise_id === id && set.completed)
+          .map((set) => ({ reps: Number(set.reps), weight_kg: Number(set.weight_kg) })),
+      )
+      .filter((session) => session.length > 0);
+    if (list.length > 0) result[name] = list;
   }
 
   return result;
+}
+
+/** Completed sets from the most recent time each exercise was tracked. */
+export async function fetchLastSets(
+  supabase: SupabaseClient,
+  userId: string,
+  names: string[],
+): Promise<Record<string, LastSet[]>> {
+  const recent = await fetchRecentSets(supabase, userId, names, 1);
+  return Object.fromEntries(Object.entries(recent).map(([name, list]) => [name, list[0]]));
 }
 
 /** Runs an id filter in batches, so the request URL stays short. */

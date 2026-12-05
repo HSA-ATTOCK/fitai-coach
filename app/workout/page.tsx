@@ -11,6 +11,9 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
   X,
 } from "lucide-react";
 
@@ -22,17 +25,25 @@ import { HoldTimer } from "@/components/workout/hold-timer";
 import { NumberField } from "@/components/workout/number-field";
 import { prepareSound, RestTimer } from "@/components/workout/rest-timer";
 import { WeightField } from "@/components/workout/weight-field";
+import {
+  describeRecord,
+  newRecords,
+  type DoneSet,
+  type PersonalRecord,
+} from "@/lib/achievements";
+import { loadSets } from "@/lib/achievements-data";
 import { notifyDataUpdated } from "@/lib/data-events";
 import { useUnits } from "@/lib/hooks/use-units";
 import { useUserId } from "@/lib/hooks/use-user-id";
 import { createClient } from "@/lib/supabase/client";
 import {
-  fetchLastSets,
+  fetchRecentSets,
   savePlan,
   saveWorkout,
   type LastSet,
 } from "@/lib/workout/api";
 import { exerciseByName, type GroupId } from "@/lib/workout/exercises";
+import { progress } from "@/lib/workout/progression";
 import {
   completeSet,
   nextSet,
@@ -53,6 +64,7 @@ interface Summary {
   minutes: number;
   fromPlan: boolean;
   exercises: DraftExercise[];
+  startedAt: number;
 }
 
 const isTimed = (name: string) => exerciseByName(name)?.timed ?? false;
@@ -66,31 +78,24 @@ function describeSet(
   return set.weight_kg > 0 ? `${format(set.weight_kg)} × ${amount}` : amount;
 }
 
-/**
- * Suggests a little more than last time when every set reached its target,
- * otherwise the same weight again.
- */
-function suggestWeight(
+/** Why today's numbers differ from the plan, in plain words. */
+function progressionText(
   exercise: DraftExercise,
-  last: LastSet[] | undefined,
-  incrementKg: number,
+  format: (kg: number) => string,
 ) {
-  if (!last || isTimed(exercise.exercise_name)) return null;
+  const p = exercise.progression;
+  if (!p) return "";
+  const unit = isTimed(exercise.exercise_name) ? "seconds" : "reps";
 
-  const best = Math.max(...last.map((set) => set.weight_kg));
-  if (best <= 0) return null;
-
-  const target = exercise.sets[0].reps;
-  const reachedTarget =
-    last.length >= exercise.sets.length &&
-    last.every((set) => set.reps >= target && set.weight_kg === best);
-
-  return {
-    weight: reachedTarget
-      ? Math.round((best + incrementKg) * 100) / 100
-      : best,
-    up: reachedTarget,
-  };
+  if (p.weight > 0) {
+    if (p.change === "up") return `You did every rep last time, so the weight goes up to ${format(p.weight)}.`;
+    if (p.why === "missed-twice") return `Two hard sessions in a row: ${format(p.weight)} today, then build back up.`;
+    if (p.change === "down") return `Last time was hard, so ${format(p.weight)} today. Build back with good form.`;
+    return `Same weight as last time, ${format(p.weight)}. Aim for ${p.reps} reps on every set.`;
+  }
+  if (p.change === "up") return `You did every rep last time: ${p.reps} ${unit} per set today.`;
+  if (p.change === "down") return `Last time was hard: ${p.reps} ${unit} per set today, then build back up.`;
+  return `Aim for ${p.reps} ${unit} on every set.`;
 }
 
 function Elapsed({ startedAt }: { startedAt: number }) {
@@ -160,7 +165,8 @@ function LiveWorkout({
   onDiscard: () => void;
 }) {
   const [supabase] = useState(() => createClient());
-  const [lastSets, setLastSets] = useState<Record<string, LastSet[]>>({});
+  // The last two sessions of each exercise, and the names they were loaded for.
+  const [history, setHistory] = useState<{ names: string[]; sets: Record<string, LastSet[][]> } | null>(null);
   const [picking, setPicking] = useState(draft.exercises.length === 0);
   const [category, setCategory] = useState<GroupId>("chest");
   const [confirm, setConfirm] = useState<"discard" | "finish" | null>(null);
@@ -179,16 +185,57 @@ function LiveWorkout({
   useEffect(() => {
     let active = true;
 
-    fetchLastSets(supabase, userId, JSON.parse(nameKey) as string[])
+    const wanted = JSON.parse(nameKey) as string[];
+    fetchRecentSets(supabase, userId, wanted)
       .then((result) => {
-        if (active) setLastSets(result);
+        if (active) setHistory({ names: wanted, sets: result });
       })
-      .catch((err) => console.error("Previous sets could not be loaded:", err));
+      .catch((err) => {
+        console.error("Previous sets could not be loaded:", err);
+        if (active) setHistory({ names: wanted, sets: {} });
+      });
 
     return () => {
       active = false;
     };
   }, [supabase, userId, nameKey]);
+
+  // Today's numbers follow the last sessions: more after success, less after a struggle.
+  useEffect(() => {
+    if (!history) return;
+    const ready = (exercise: DraftExercise) =>
+      exercise.progression === undefined && history.names.includes(exercise.exercise_name);
+    if (!draft.exercises.some(ready)) return;
+
+    updateDraft(userId, (value) => ({
+      ...value,
+      exercises: value.exercises.map((exercise) => {
+        if (!ready(exercise)) return exercise;
+        if (exercise.sets.some((set) => set.completed)) return { ...exercise, progression: null };
+
+        const info = exerciseByName(exercise.exercise_name);
+        const first = exercise.sets[0];
+        const next = progress({
+          target: { reps: first.reps, sets: exercise.sets.length },
+          history: history.sets[exercise.exercise_name] ?? [],
+          timed: info?.timed ?? false,
+          lower: info?.category === "lower",
+          incrementKg,
+        });
+        if (!next) return { ...exercise, progression: null };
+
+        return {
+          ...exercise,
+          sets: exercise.sets.map((set) => ({ ...set, weight_kg: next.weight, reps: next.reps })),
+          progression: { ...next, planWeight: first.weight_kg, planReps: first.reps },
+        };
+      }),
+    }));
+  }, [history, draft.exercises, userId, incrementKg]);
+
+  const lastSets: Record<string, LastSet[]> = Object.fromEntries(
+    Object.entries(history?.sets ?? {}).map(([name, list]) => [name, list[0]]),
+  );
 
   const totals = workoutTotals(draft.exercises);
   const next = nextSet(draft);
@@ -271,6 +318,7 @@ function LiveWorkout({
         minutes,
         fromPlan: draft.fromPlan,
         exercises: draft.exercises,
+        startedAt: draft.startedAt,
       });
       setDraft(userId, null);
       notifyDataUpdated();
@@ -285,12 +333,10 @@ function LiveWorkout({
   const info = current && exerciseByName(current.exercise_name);
   const timed = info?.timed ?? false;
   const last = current && lastSets[current.exercise_name];
-  const suggestion = current && suggestWeight(current, last, incrementKg);
-  const showSuggestion =
-    suggestion &&
-    current.sets.some(
-      (set) => !set.completed && set.weight_kg !== suggestion.weight,
-    );
+  const changed =
+    current?.progression &&
+    (current.progression.weight !== current.progression.planWeight ||
+      current.progression.reps !== current.progression.planReps);
   const currentNext = next && next.exercise.id === current?.id ? next : null;
 
   return (
@@ -520,26 +566,48 @@ function LiveWorkout({
               </p>
             )}
 
-            {showSuggestion && (
-              <button
-                type="button"
-                onClick={() =>
-                  editExercise(current.id, (exercise) => ({
-                    ...exercise,
-                    sets: exercise.sets.map((set) =>
-                      set.completed
-                        ? set
-                        : { ...set, weight_kg: suggestion.weight },
-                    ),
-                  }))
-                }
-                className="mt-3 flex w-full items-center gap-2 rounded-xl border border-lime-300/25 bg-lime-300/5 px-3 py-2.5 text-left text-xs text-lime-200 hover:bg-lime-300/10"
+            {current.progression && (
+              <div
+                className={`mt-3 rounded-xl border px-3 py-2.5 text-xs ${
+                  current.progression.change === "down"
+                    ? "border-amber-300/25 bg-amber-300/5 text-amber-100"
+                    : "border-lime-300/25 bg-lime-300/5 text-lime-100"
+                }`}
               >
-                <Sparkles size={15} className="shrink-0" />
-                {suggestion.up
-                  ? `You hit every rep last time. Try ${format(suggestion.weight)}`
-                  : `Use your last weight: ${format(suggestion.weight)}`}
-              </button>
+                <p className="flex gap-2">
+                  {current.progression.change === "up" ? (
+                    <TrendingUp size={15} className="mt-0.5 shrink-0 text-lime-300" aria-hidden="true" />
+                  ) : current.progression.change === "down" ? (
+                    <TrendingDown size={15} className="mt-0.5 shrink-0 text-amber-300" aria-hidden="true" />
+                  ) : (
+                    <Sparkles size={15} className="mt-0.5 shrink-0 text-lime-300" aria-hidden="true" />
+                  )}
+                  <span>{progressionText(current, format)}</span>
+                </p>
+                {changed && !current.sets.some((set) => set.completed) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      editExercise(current.id, (exercise) => ({
+                        ...exercise,
+                        progression: null,
+                        sets: exercise.sets.map((set) =>
+                          set.completed
+                            ? set
+                            : {
+                                ...set,
+                                weight_kg: exercise.progression?.planWeight ?? set.weight_kg,
+                                reps: exercise.progression?.planReps ?? set.reps,
+                              },
+                        ),
+                      }))
+                    }
+                    className="mt-1 min-h-11 font-semibold text-zinc-300 underline underline-offset-2 hover:text-white"
+                  >
+                    Use the plan&apos;s numbers
+                  </button>
+                )}
+              </div>
             )}
 
             <div className="mt-4 grid grid-cols-[22px_minmax(0,1fr)_minmax(0,1fr)_44px] sm:grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
@@ -768,7 +836,37 @@ function FinishedWorkout({
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const totals = workoutTotals(summary.exercises);
-  const { label: unitLabel, fromKg } = useUnits();
+  const { label: unitLabel, fromKg, format } = useUnits();
+  const [records, setRecords] = useState<PersonalRecord[]>([]);
+
+  // Best sets of this workout that beat everything before it.
+  useEffect(() => {
+    let active = true;
+    const now: DoneSet[] = summary.exercises.flatMap((exercise) =>
+      exercise.sets
+        .filter((set) => set.completed)
+        .map((set) => ({
+          exercise: exercise.exercise_name,
+          reps: set.reps,
+          weightKg: set.weight_kg,
+          date: new Date().toISOString(),
+        })),
+    );
+    if (now.length === 0) return;
+
+    loadSets(supabase, userId, {
+      names: [...new Set(now.map((set) => set.exercise))],
+      before: new Date(summary.startedAt).toISOString(),
+    })
+      .then((before) => {
+        if (active) setRecords(newRecords(before, now));
+      })
+      .catch((error) => console.error("Records could not be checked:", error));
+
+    return () => {
+      active = false;
+    };
+  }, [supabase, userId, summary]);
 
   async function save() {
     setSaving(true);
@@ -816,6 +914,26 @@ function FinishedWorkout({
           </div>
         ))}
       </dl>
+
+      {records.length > 0 && (
+        <section
+          aria-label="New personal records"
+          className="mt-6 rounded-2xl border border-lime-300/40 bg-lime-300/[0.08] p-4 text-left"
+        >
+          <p className="flex items-center gap-2 font-bold text-lime-300">
+            <Trophy size={18} aria-hidden="true" />
+            {records.length === 1 ? "New personal record!" : `${records.length} new personal records!`}
+          </p>
+          <ul className="mt-2 space-y-1 text-sm text-white">
+            {records.map((record) => (
+              <li key={record.exercise} className="flex justify-between gap-3">
+                <span>{record.exercise}</span>
+                <strong>{describeRecord(record, format)}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {message && (
         <p role="status" className="mt-4 text-sm text-zinc-300">

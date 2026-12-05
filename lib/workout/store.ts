@@ -21,6 +21,21 @@ const exerciseSchema = z.object({
   exercise_name: z.string(),
   rest_seconds: z.number().finite(),
   sets: z.array(setSchema).min(1),
+  /**
+   * The change made from the last sessions, with the plan's numbers to go
+   * back to. Null once checked with nothing to change, missing until then.
+   */
+  progression: z
+    .object({
+      change: z.enum(["up", "down", "same"]),
+      why: z.enum(["hit", "missed-twice", "far-short", "again"]),
+      weight: z.number().finite(),
+      reps: z.number().finite(),
+      planWeight: z.number().finite(),
+      planReps: z.number().finite(),
+    })
+    .nullable()
+    .optional(),
 });
 
 const draftSchema = z.object({

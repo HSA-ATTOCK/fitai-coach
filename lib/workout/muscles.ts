@@ -127,7 +127,7 @@ const HELPERS: [RegExp, Area[]][] = [
   [/calf|tibialis/i, ["shins"]],
   [/squat|lunge|step-up|leg press|wall sit|box jump|tuck jump/i, ["glutes", "hamstrings", "abs"]],
   [/hip thrust|bridge|kickback|donkey/i, ["hamstrings", "abs"]],
-  [/hydrant|abduction|side-lying|band walk|adduction/i, ["glutes"]],
+  [/hydrant|clamshell|abduction|side-lying|band walk|adduction/i, ["glutes"]],
   [/plank|rollout|dragon|hollow|mountain/i, ["obliques", "frontDelts"]],
   [/crunch|sit-up|v-up|toe touches|heel|russian|jackknife/i, ["obliques", "hipFlexors"]],
   [/butt kicks/i, ["quads", "abs"]],

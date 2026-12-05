@@ -22,6 +22,7 @@ import {
   isPartialMatch,
   newPasswordProblem,
 } from "@/lib/auth-fields";
+import { LEAKED_PASSWORD, passwordLeaked } from "@/lib/leaked-password";
 import { createClient } from "@/lib/supabase/client";
 import { needsSecondFactor } from "@/lib/supabase/mfa";
 import { getSignedInUser } from "@/lib/supabase/user";
@@ -73,6 +74,13 @@ export default function ResetPasswordPage() {
     }
 
     setLoading(true);
+
+    if (await passwordLeaked(password)) {
+      setLoading(false);
+      setError(LEAKED_PASSWORD);
+      focusField("password");
+      return;
+    }
 
     const supabase = createClient();
 

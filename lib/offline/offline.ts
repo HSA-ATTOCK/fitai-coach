@@ -33,6 +33,9 @@ const TABLES: Record<string, { owner: string; date?: string; days?: number }> = 
   activities: { owner: "user_id", date: "logged_at", days: 200 },
   workout_exercises: { owner: "user_id", date: "created_at", days: 200 },
   workout_sets: { owner: "user_id", date: "created_at", days: 200 },
+  saved_meals: { owner: "user_id" },
+  body_measurements: { owner: "user_id" },
+  weekly_checkins: { owner: "user_id" },
 };
 
 // ---- who is signed in ------------------------------------------------------

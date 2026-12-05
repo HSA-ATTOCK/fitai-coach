@@ -47,7 +47,7 @@ export function TargetCalculator({
           onSexChange(event.target.value as Sex);
           setApplied(false);
         }}
-        className="mt-4 min-h-11 w-full rounded-xl border border-white/10 bg-[#0b0e0c] px-3 text-sm text-white"
+        className="mt-4 min-h-11 w-full rounded-xl border border-white/10 bg-[#0b0e0c] px-3 text-base text-white"
       >
         <option value="prefer_not_to_say">Prefer not to say</option>
         <option value="female">Female</option>

@@ -1,9 +1,9 @@
-import type { ProposedAction } from "./chat-types";
+import type { MemoryChange, ProposedAction } from "./chat-types";
 
 /** One line of the chat reply. The server sends one JSON object per line. */
 export type ChatEvent =
   | { type: "text"; text: string }
-  | { type: "done"; text: string; action: ProposedAction | null }
+  | { type: "done"; text: string; action: ProposedAction | null; memory?: MemoryChange }
   | { type: "error"; error: string };
 
 /**

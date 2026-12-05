@@ -417,7 +417,11 @@ export function MealPhotoDialog({
 
           <p className="text-xs leading-5 text-zinc-400">
             Your photo is sent to Google Gemini to be analyzed. FitAI does not
-            store it.
+            store it. See the{" "}
+            <a href="/privacy" target="_blank" className="underline underline-offset-2">
+              Privacy Policy
+            </a>
+            .
           </p>
         </div>
       )}

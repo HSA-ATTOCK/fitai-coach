@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  Bookmark,
   Camera,
   Search,
   Trash2,
@@ -13,9 +14,13 @@ import {
   ChevronDown,
   Plus,
   Repeat2,
+  ScanBarcode,
 } from "lucide-react";
 
+import { BarcodeScanner } from "@/components/food/barcode-scanner";
 import { MealPhotoDialog } from "@/components/food/meal-photo";
+import { SavedMealsPanel } from "@/components/food/saved-meals";
+import { savedFromMeal } from "@/lib/saved-meals";
 import { Dialog } from "@/components/ui/dialog";
 import { notifyDataUpdated, onDataUpdated } from "@/lib/data-events";
 import { useToday } from "@/lib/hooks/use-today";
@@ -75,6 +80,7 @@ const [dateRange, setDateRange] = useState<DateRange>(30);
 const today = useToday();
 
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   // The app icon's "Meal photo" shortcut.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("photo") !== "1") return;
@@ -221,6 +227,25 @@ const filtered = useMemo(
     });
   }
 
+  const [savedNote, setSavedNote] = useState("");
+
+  // Keeps a meal under "Usual meals" to log it again with one tap.
+  async function saveAsUsual(entry: FoodEntry) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+    const { error: saveError } = await supabase
+      .from("saved_meals")
+      .insert({ ...savedFromMeal(entry), user_id: user.id });
+    setSavedNote(
+      saveError
+        ? "That meal could not be saved. Please try again."
+        : `Saved ${entry.name} to Usual meals.`,
+    );
+    if (!saveError) notifyDataUpdated();
+  }
+
   // Open a copy of a meal, dated now, ready to save.
   function logAgain(entry: FoodEntry) {
     setEditingEntry({ ...entry, id: "", date: new Date().toISOString() });
@@ -362,7 +387,13 @@ const filtered = useMemo(
           <Camera size={16} /> Meal photo
         </PrimaryButton>
         <PrimaryButton
-          className="border border-white/10 bg-transparent! text-zinc-200! hover:border-lime-300/40"
+          className="border border-lime-300/30 bg-lime-300/[0.08]! text-lime-300! hover:bg-lime-300/[0.14]!"
+          onClick={() => setScanOpen(true)}
+        >
+          <ScanBarcode size={16} /> Scan barcode
+        </PrimaryButton>
+        <PrimaryButton
+          className="col-span-2 border border-white/10 bg-transparent! text-zinc-200! hover:border-lime-300/40"
           onClick={() =>
             setEditingEntry({
               id: "",
@@ -380,6 +411,12 @@ const filtered = useMemo(
         </PrimaryButton>
         </div>
       </div>
+
+      <SavedMealsPanel />
+
+      <p role="status" className="-mt-3 min-h-5 text-xs text-lime-300">
+        {savedNote}
+      </p>
 
       {/* Nutrition totals */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -542,7 +579,7 @@ const filtered = useMemo(
               }
               aria-expanded={isExpanded}
               aria-label={`Ingredients of ${entry.name}`}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
+              className="col-span-2 flex min-h-11 items-center sm:col-span-1 justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
             >
               Ingredients
               <ChevronDown
@@ -551,6 +588,16 @@ const filtered = useMemo(
                   isExpanded ? "rotate-180" : ""
                 }`}
               />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => saveAsUsual(entry)}
+              aria-label={`Save ${entry.name} as a usual meal`}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-400 transition hover:border-lime-300/30 hover:text-lime-300"
+            >
+              <Bookmark size={14} />
+              Save
             </button>
 
             <button
@@ -703,6 +750,7 @@ individual ingredient information.
       </Card>
 
       {photoOpen && <MealPhotoDialog onClose={() => setPhotoOpen(false)} />}
+      {scanOpen && <BarcodeScanner onClose={() => setScanOpen(false)} onSaved={(name, calories) => setSavedNote(`Saved ${name} (${calories} kcal).`)} />}
 
       {/* Edit meal modal */}
       {editingEntry && (

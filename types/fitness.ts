@@ -9,6 +9,8 @@ export interface ChatMessage {
   content: string;
   createdAt: string;
   actionId?: string;
+  /** What the coach remembered or forgot because of this message. */
+  memory?: import("@/lib/chat/chat-types").MemoryChange;
 }
 
 export interface NutritionIngredient {

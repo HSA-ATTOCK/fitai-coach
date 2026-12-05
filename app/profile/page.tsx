@@ -21,7 +21,11 @@ import {
 
 import { ExportData } from "@/components/profile/export-data";
 import { InstallCard } from "@/components/pwa/install-app";
+import { DeleteAccount } from "@/components/profile/delete-account";
+import { LegalLinks } from "@/components/legal/legal-page";
 import { TwoFactor } from "@/components/profile/two-factor";
+import { Reminders } from "@/components/profile/reminders";
+import { CoachMemory } from "@/components/profile/coach-memory";
 import { TargetCalculator } from "@/components/profile/target-calculator";
 import { setUnits } from "@/lib/hooks/use-units";
 import { createClient } from "@/lib/supabase/client";
@@ -142,7 +146,7 @@ function Field({
           max={max}
           step={step}
           onChange={(event) => onChange(event.target.value)}
-          className="min-w-0 w-full bg-transparent py-3 text-sm text-white outline-none"
+          className="min-w-0 w-full bg-transparent py-3 text-base text-white outline-none"
         />
         {suffix && (
           <span className="shrink-0 pl-2 text-xs text-zinc-400">{suffix}</span>
@@ -689,7 +693,7 @@ export default function ProfileGoalsPage() {
                         setActivityLevel(event.target.value);
                         setSaved(false);
                       }}
-                      className="w-full rounded-xl border border-white/10 bg-[#0b0e0c] px-3 py-3 text-sm text-white outline-none focus:border-lime-300/60"
+                      className="w-full rounded-xl border border-white/10 bg-[#0b0e0c] px-3 py-3 text-base text-white outline-none focus:border-lime-300/60"
                     >
                       <option value="sedentary">Sedentary</option>
                       <option value="light">Lightly active</option>
@@ -714,7 +718,7 @@ export default function ProfileGoalsPage() {
                       type="button"
                       onClick={() => changeUnit("metric")}
                       aria-pressed={unit === "metric"}
-                      className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold ${
+                      className={`min-h-11 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold ${
                         unit === "metric"
                           ? "bg-lime-300 text-zinc-950"
                           : "text-zinc-400 hover:text-white"
@@ -726,7 +730,7 @@ export default function ProfileGoalsPage() {
                       type="button"
                       onClick={() => changeUnit("imperial")}
                       aria-pressed={unit === "imperial"}
-                      className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold ${
+                      className={`min-h-11 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold ${
                         unit === "imperial"
                           ? "bg-lime-300 text-zinc-950"
                           : "text-zinc-400 hover:text-white"
@@ -846,7 +850,7 @@ export default function ProfileGoalsPage() {
                   setDietaryPreference(event.target.value);
                   setSaved(false);
                 }}
-                className="mt-2 w-full rounded-xl border border-white/10 bg-[#0b0e0c] px-3 py-3 text-sm text-white outline-none focus:border-lime-300/60"
+                className="mt-2 w-full rounded-xl border border-white/10 bg-[#0b0e0c] px-3 py-3 text-base text-white outline-none focus:border-lime-300/60"
               >
                 <option>No specific preference</option>
                 <option>Vegetarian</option>
@@ -999,7 +1003,7 @@ export default function ProfileGoalsPage() {
                       setCalories(event.target.value);
                       setSaved(false);
                     }}
-                    className="w-full cursor-pointer accent-lime-300"
+                    className="h-11 w-full cursor-pointer accent-lime-300"
                   />
                   <div className="mt-2 flex justify-between text-xs text-zinc-400">
                     <span>1,000 kcal</span>
@@ -1045,7 +1049,7 @@ export default function ProfileGoalsPage() {
                       setProtein(event.target.value);
                       setSaved(false);
                     }}
-                    className="w-full cursor-pointer accent-lime-300"
+                    className="h-11 w-full cursor-pointer accent-lime-300"
                   />
                   <div className="mt-2 flex justify-between text-xs text-zinc-400">
                     <span>25 g</span>
@@ -1144,7 +1148,7 @@ export default function ProfileGoalsPage() {
                         item.setter(event.target.value);
                         setSaved(false);
                       }}
-                      className="w-full cursor-pointer accent-lime-300"
+                      className="h-11 w-full cursor-pointer accent-lime-300"
                     />
                   </div>
                 ))}
@@ -1209,11 +1213,19 @@ export default function ProfileGoalsPage() {
               </div>
             </section>
 
+            <CoachMemory />
+
             <InstallCard />
+
+            <Reminders />
 
             <TwoFactor />
 
             <ExportData />
+
+            <DeleteAccount />
+
+            <LegalLinks className="px-1" />
           </div>
         </div>
 

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { targetWeightProblem } from "@/lib/onboarding";
-import { createRateLimiter } from "@/lib/rate-limit";
+import { countAiUse } from "@/lib/server/ai-limit";
+import { errorText, reportError } from "@/lib/server/report-error";
 import { formulaTargets } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
 import { needsSecondFactor } from "@/lib/supabase/mfa";
@@ -10,8 +11,6 @@ import { needsSecondFactor } from "@/lib/supabase/mfa";
 // Long enough for a slow reply.
 export const maxDuration = 60;
 
-const checkMinute = createRateLimiter(20, 60 * 1000);
-const checkDay = createRateLimiter(100, 24 * 60 * 60 * 1000);
 // Both have a fallback, so a slow answer is not worth a long wait.
 const QUESTION_TIMEOUT = { timeout: 10000 };
 const TARGETS_TIMEOUT = { timeout: 20000 };
@@ -426,12 +425,9 @@ export async function POST(request: Request) {
 
     const { action, field, name, targets: submittedTargets } = parsed.data;
 
-    const limit =
-      action === "confirm"
-        ? undefined
-        : [checkMinute, checkDay]
-            .map((check) => check(user.id))
-            .find((result) => !result.ok);
+    const wait =
+      action === "confirm" ? 0 : await countAiUse(supabase, "onboarding", user.id);
+    const limit = wait > 0;
 
     // Setup is required, so a limit must never stop it: calculating then uses
     // the formula instead of the AI.
@@ -441,7 +437,7 @@ export async function POST(request: Request) {
         {
           status: 429,
           headers: {
-            "Retry-After": String(Math.ceil(limit.retryAfterMs / 1000)),
+            "Retry-After": String(wait),
           },
         },
       );
@@ -458,6 +454,11 @@ export async function POST(request: Request) {
           : await generateAiTargets(savedAnswers);
       } catch (aiError) {
         console.error("AI targets failed, using the formula:", aiError);
+        await reportError(
+          supabase,
+          { source: "api/onboarding", ...errorText(aiError), url: "/api/onboarding (targets)", userAgent: request.headers.get("user-agent") },
+          user,
+        );
         targets = generateFormulaTargets(savedAnswers);
       }
 

@@ -8,15 +8,14 @@ import {
   parsePhotoReply,
   photoResponseSchema,
 } from "@/lib/meal-photo";
-import { createRateLimiter } from "@/lib/rate-limit";
+import { countAiUse } from "@/lib/server/ai-limit";
+import { errorText, reportError } from "@/lib/server/report-error";
 import { needsSecondFactor } from "@/lib/supabase/mfa";
 import { createClient } from "@/lib/supabase/server";
 
 // Photos take longer than text.
 export const maxDuration = 60;
 
-const checkMinute = createRateLimiter(6, 60 * 1000);
-const checkDay = createRateLimiter(50, 24 * 60 * 60 * 1000);
 
 const fail = (status: number, error: string, headers?: HeadersInit) =>
   NextResponse.json({ error }, { status, headers });
@@ -75,6 +74,9 @@ Write plain text without Markdown symbols.
 
 /** Estimates a meal from a photo. The photo is not stored. */
 export async function POST(request: Request) {
+  // Set once the person is known, so that a failure is reported with them.
+  let report: ((error: unknown) => Promise<void>) | null = null;
+
   try {
     const supabase = await createClient();
 
@@ -90,6 +92,13 @@ export async function POST(request: Request) {
     if (await needsSecondFactor(supabase, user)) {
       return fail(403, "Please enter your two-factor code first.");
     }
+
+    report = (error) =>
+      reportError(
+        supabase,
+        { source: "api/meal-photo", ...errorText(error), url: "/api/meal-photo", userAgent: request.headers.get("user-agent") },
+        user,
+      );
 
     // Refused before the body is read into memory.
     const tooLarge = "That photo is too large. Please choose a smaller one.";
@@ -136,15 +145,13 @@ export async function POST(request: Request) {
     }
 
     // Only photos that are really analyzed count.
-    const limit = [checkMinute, checkDay]
-      .map((check) => check(user.id))
-      .find((result) => !result.ok);
+    const wait = await countAiUse(supabase, "meal-photo", user.id);
 
-    if (limit) {
+    if (wait > 0) {
       return fail(
         429,
         "You've analyzed a lot of photos. Please try again later.",
-        { "Retry-After": String(Math.ceil(limit.retryAfterMs / 1000)) },
+        { "Retry-After": String(wait) },
       );
     }
 
@@ -187,7 +194,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json(meal);
   } catch (error) {
-    if (!request.signal.aborted) console.error("Meal photo error:", error);
+    if (!request.signal.aborted) {
+      console.error("Meal photo error:", error);
+      await report?.(error);
+    }
 
     return fail(
       502,

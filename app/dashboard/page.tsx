@@ -20,6 +20,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getSignedInUser } from "@/lib/supabase/user";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { ConsistencyCard } from "@/components/dashboard/consistency-card";
+import { WeeklyCheckin } from "@/components/dashboard/weekly-checkin";
 import { QuickLog } from "@/components/dashboard/quick-log";
 import { InstallBanner } from "@/components/pwa/install-app";
 import { PlanPrompt } from "@/components/dashboard/plan-prompt";
@@ -248,6 +249,7 @@ if (showOnboarding) {
 
         <aside className="min-w-0 space-y-5 xl:col-start-2 xl:row-start-2">
           <ConsistencyCard />
+          <WeeklyCheckin />
           <div id="quick-log" className="scroll-mt-20">
             <QuickLog />
           </div>
