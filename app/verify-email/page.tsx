@@ -4,6 +4,10 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
+import {
+  ChangeSignupEmail,
+  VERIFY_EMAIL_KEY,
+} from "@/components/auth/change-signup-email";
 import { createClient } from "@/lib/supabase/client";
 import {
   MailCheck,
@@ -13,11 +17,14 @@ import {
 } from "lucide-react";
 
 export default function VerifyEmailPage() {
-  const email = useSyncExternalStore(
+  const stored = useSyncExternalStore(
     () => () => {},
-    () => sessionStorage.getItem("fitai:verify-email") ?? "",
+    () => sessionStorage.getItem(VERIFY_EMAIL_KEY) ?? "",
     () => "",
   );
+  const [changed, setChanged] = useState("");
+  const [changing, setChanging] = useState(false);
+  const email = changed || stored;
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -81,7 +88,32 @@ export default function VerifyEmailPage() {
             <p className="mt-1 break-all text-sm font-semibold text-white">
               {email || "Email address unavailable"}
             </p>
+            {!changing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setChanging(true);
+                  setMessage("");
+                  setError("");
+                }}
+                className="-mb-2 mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-[#b0f734] hover:underline"
+              >
+                Wrong email? Change it
+              </button>
+            )}
           </div>
+
+          {changing && (
+            <ChangeSignupEmail
+              current={email}
+              onCancel={() => setChanging(false)}
+              onChanged={(next) => {
+                setChanged(next);
+                setChanging(false);
+                setMessage(`We sent a new confirmation link to ${next}. Open it to finish signing up.`);
+              }}
+            />
+          )}
 
           {message && (
             <p

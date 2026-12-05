@@ -10,6 +10,10 @@ import {
   PasswordGuide,
 } from "@/components/auth/auth-field";
 import { AuthShell } from "@/components/auth/auth-shell";
+import {
+  VERIFY_EMAIL_KEY,
+  VERIFY_NAME_KEY,
+} from "@/components/auth/change-signup-email";
 import { GoogleButton } from "@/components/auth/google-button";
 import {
   confirmProblem,
@@ -92,7 +96,9 @@ export default function SignupPage() {
       }
 
       // Keep the address out of the URL and browser history.
-      sessionStorage.setItem("fitai:verify-email", email.trim());
+      sessionStorage.setItem(VERIFY_EMAIL_KEY, email.trim());
+      // Used again if the email has to be changed.
+      sessionStorage.setItem(VERIFY_NAME_KEY, name.trim());
       router.push("/verify-email");
     } catch (err) {
       console.error("Signup error:", err);
