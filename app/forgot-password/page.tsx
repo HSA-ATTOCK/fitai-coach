@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { AuthField, focusField } from "@/components/auth/auth-field";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { accountStatus, NO_ACCOUNT, NOT_CONFIRMED, type AccountStatus } from "@/lib/account-status";
 import { emailProblem } from "@/lib/auth-fields";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,12 +21,15 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [tried, setTried] = useState(false);
+  const [status, setStatus] = useState<AccountStatus | null>(null);
+  const [resent, setResent] = useState("");
 
   const problem = emailProblem(email);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    setResent("");
 
     const normalizedEmail = email.trim();
 
@@ -38,6 +42,14 @@ export default function ForgotPasswordPage() {
     setLoading(true);
 
     const supabase = createClient();
+
+    // Say so at once when there is no account, instead of a link that never comes.
+    const found = await accountStatus(supabase, normalizedEmail);
+    setStatus(found);
+    if (found === "none" || found === "unconfirmed") {
+      setLoading(false);
+      return;
+    }
 
     const { error: recoveryError } =
       await supabase.auth.resetPasswordForEmail(normalizedEmail, {
@@ -52,6 +64,23 @@ export default function ForgotPasswordPage() {
     }
 
     setSubmitted(true);
+  }
+
+  async function resendConfirmation() {
+    setLoading(true);
+    const { error: resendError } = await createClient().auth.resend({
+      type: "signup",
+      email: email.trim(),
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+      },
+    });
+    setLoading(false);
+    setResent(
+      resendError
+        ? resendError.message
+        : "Confirmation email sent. Open its link, then log in.",
+    );
   }
 
   return (
@@ -96,6 +125,8 @@ export default function ForgotPasswordPage() {
                     onChange={(value) => {
                       setEmail(value);
                       setError("");
+                      setStatus(null);
+                      setResent("");
                     }}
                     problem={problem}
                     okText="Looks good."
@@ -106,6 +137,28 @@ export default function ForgotPasswordPage() {
                     <p role="alert" className="text-sm text-red-300">
                       {error}
                     </p>
+                  )}
+
+                  {status === "none" && (
+                    <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm leading-6 text-red-200">
+                      <p>{NO_ACCOUNT}</p>
+                      <Link href="/signup" className="mt-1 inline-flex min-h-11 items-center font-semibold text-[#B7FF3C] underline underline-offset-4">
+                        Create an account
+                      </Link>
+                    </div>
+                  )}
+
+                  {status === "unconfirmed" && (
+                    <div role="alert" className="rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm leading-6 text-amber-100">
+                      <p>{NOT_CONFIRMED}</p>
+                      {resent ? (
+                        <p role="status" className="mt-2 text-[#B7FF3C]">{resent}</p>
+                      ) : (
+                        <button type="button" onClick={resendConfirmation} disabled={loading} className="mt-1 inline-flex min-h-11 items-center font-semibold text-[#B7FF3C] underline underline-offset-4 disabled:opacity-50">
+                          Send confirmation email again
+                        </button>
+                      )}
+                    </div>
                   )}
 
                   <button
@@ -136,9 +189,18 @@ export default function ForgotPasswordPage() {
                 </h2>
 
                 <p className="mt-3 text-sm leading-6 text-gray-400">
-                  If an account exists for{" "}
-                  <span className="font-medium text-white">{email}</span>,
-                  you&apos;ll receive a password recovery link.
+                  {status === "ok" ? (
+                    <>
+                      We sent a password recovery link to{" "}
+                      <span className="font-medium text-white">{email}</span>.
+                    </>
+                  ) : (
+                    <>
+                      If an account exists for{" "}
+                      <span className="font-medium text-white">{email}</span>,
+                      you&apos;ll receive a password recovery link.
+                    </>
+                  )}
                 </p>
 
                 <div className="mt-6 rounded-xl border border-[#B7FF3C]/20 bg-[#B7FF3C]/5 p-4 text-left">
@@ -157,6 +219,7 @@ export default function ForgotPasswordPage() {
                   onClick={() => {
                     setSubmitted(false);
                     setError("");
+                    setStatus(null);
                   }}
                   className="mt-5 text-sm font-medium text-[#B7FF3C] hover:underline"
                 >

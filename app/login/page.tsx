@@ -8,6 +8,7 @@ import { Lock, Mail } from "lucide-react";
 import { AuthField, focusField } from "@/components/auth/auth-field";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleButton } from "@/components/auth/google-button";
+import { accountStatus, NO_ACCOUNT, NOT_CONFIRMED } from "@/lib/account-status";
 import { emailProblem, loginMessage } from "@/lib/auth-fields";
 import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/client";
@@ -48,12 +49,26 @@ function LoginForm() {
         password,
       });
 
-    setLoading(false);
-
     if (loginError) {
-      setError(loginMessage(loginError));
+      // Supabase does not say whether the email or the password was wrong.
+      const found =
+        loginError.code === "invalid_credentials"
+          ? await accountStatus(supabase, email)
+          : "unknown";
+      setLoading(false);
+      setError(
+        found === "none"
+          ? NO_ACCOUNT
+          : found === "unconfirmed"
+            ? NOT_CONFIRMED
+            : found === "ok"
+              ? "The password is not correct. Try again, or use Forgot password."
+              : loginMessage(loginError),
+      );
       return;
     }
+
+    setLoading(false);
 
     // A full load: the router may remember redirects from the old login state.
     window.location.assign(

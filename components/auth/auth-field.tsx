@@ -113,7 +113,7 @@ export function AuthField({
             setCapsLock(false);
           }}
           placeholder={placeholder}
-          className="auth-input w-full min-w-0 bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-zinc-500"
+          className="auth-input w-full min-w-0 bg-transparent px-3 py-3 text-base text-white outline-none placeholder:text-zinc-500"
         />
         {invalid && (
           <CircleAlert

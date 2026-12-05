@@ -8,6 +8,7 @@ import {
   ChangeSignupEmail,
   VERIFY_EMAIL_KEY,
 } from "@/components/auth/change-signup-email";
+import { accountStatus } from "@/lib/account-status";
 import { createClient } from "@/lib/supabase/client";
 import {
   MailCheck,
@@ -40,6 +41,18 @@ export default function VerifyEmailPage() {
     setLoading(true);
     setError("");
     setMessage("");
+
+    const found = await accountStatus(supabase, email);
+    if (found === "none") {
+      setLoading(false);
+      setError("No account uses this email. Please sign up again.");
+      return;
+    }
+    if (found === "ok") {
+      setLoading(false);
+      setMessage("This email is already confirmed. You can log in now.");
+      return;
+    }
 
     const { error: resendError } = await supabase.auth.resend({
       type: "signup",
